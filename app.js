@@ -623,7 +623,7 @@ async function fetchLiveWalletData(address, network) {
         // Consultar transacciones TRC-20 (USDT / USDC) y nativas TRX
         // Estrategia Multi-Endpoint: 1° Tronscan API (abierta y sin problemas de CORS) -> 2° TronGrid API oficial
         try {
-            const tsTrc20Resp = await fetchWithTimeout(`https://apilist.tronscanapi.com/api/token_trc20/transfers?limit=25&start=0&sort=-timestamp&count=true&relatedAddress=${address}`, {}, 8000);
+            const tsTrc20Resp = await fetchWithTimeout(`https://apilist.tronscanapi.com/api/token_trc20/transfers?limit=50&start=0&sort=-timestamp&count=true&relatedAddress=${address}`, {}, 8000);
             if (tsTrc20Resp.ok) {
                 const tsTrc20Json = await tsTrc20Resp.json();
                 if (tsTrc20Json.token_transfers && Array.isArray(tsTrc20Json.token_transfers)) {
@@ -649,7 +649,7 @@ async function fetchLiveWalletData(address, network) {
         // Si no hubo transferencias TRC-20, consultar transacciones nativas TRX en Tronscan
         if (rawTransactions.length === 0) {
             try {
-                const tsTxResp = await fetchWithTimeout(`https://apilist.tronscanapi.com/api/transaction?sort=-timestamp&count=true&limit=25&start=0&address=${address}`, {}, 8000);
+                const tsTxResp = await fetchWithTimeout(`https://apilist.tronscanapi.com/api/transaction?sort=-timestamp&count=true&limit=50&start=0&address=${address}`, {}, 8000);
                 if (tsTxResp.ok) {
                     const tsTxJson = await tsTxResp.json();
                     if (tsTxJson.data && Array.isArray(tsTxJson.data)) {
@@ -677,7 +677,7 @@ async function fetchLiveWalletData(address, network) {
         if (rawTransactions.length === 0) {
             try {
                 const trc20Resp = await fetchWithTimeout(
-                    `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=25`,
+                    `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=50`,
                     { headers: { 'Accept': 'application/json' } },
                     8000
                 );
@@ -705,7 +705,7 @@ async function fetchLiveWalletData(address, network) {
         if (rawTransactions.length === 0) {
             try {
                 const txResp = await fetchWithTimeout(
-                    `https://api.trongrid.io/v1/accounts/${address}/transactions?limit=25`,
+                    `https://api.trongrid.io/v1/accounts/${address}/transactions?limit=50`,
                     { headers: { 'Accept': 'application/json' } },
                     8000
                 );
@@ -1180,15 +1180,16 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
         ]
     };
 
-    // Procesar y formatear transacciones de los últimos 2 meses (60 días = 60 * 24 * 60 * 60 * 1000 ms)
+    // Procesar y formatear transacciones de los últimos 3 meses (90 días = 90 * 24 * 60 * 60 * 1000 ms)
     const nowTimestamp = Date.now();
-    const sixtyDaysAgo = nowTimestamp - (60 * 24 * 60 * 60 * 1000);
+    const ninetyDaysAgo = nowTimestamp - (90 * 24 * 60 * 60 * 1000);
     let parsedTxs = [];
 
     if (rawTransactions && rawTransactions.length > 0) {
         rawTransactions.forEach(tx => {
-            const txTime = tx.block_timestamp || tx.timestamp || (tx.status && tx.status.block_time ? tx.status.block_time * 1000 : nowTimestamp);
-            const txDateObj = new Date(txTime);
+            const txTime = tx.block_timestamp || tx.timestamp || (tx.status && tx.status.block_time ? tx.status.block_time * 1000 : null);
+            if (txTime && txTime < ninetyDaysAgo) return;
+            const txDateObj = new Date(txTime || nowTimestamp);
             const formattedTxDate = `${txDateObj.getDate()}/${txDateObj.getMonth() + 1}/${txDateObj.getFullYear()} ${txDateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
             
             let txType = 'TRANSFERENCIA';
@@ -1789,7 +1790,7 @@ function renderReportCard(data) {
         }
     }
 
-    // Renderizar Historial de Transacciones (Últimos 2 Meses)
+    // Renderizar Historial de Transacciones (Últimos 3 Meses)
     const txHistoryList = document.getElementById('tx-history-list');
     const txCountBadge = document.getElementById('tx-count-badge');
     txHistoryList.innerHTML = '';
@@ -1844,7 +1845,7 @@ function renderReportCard(data) {
         });
     } else {
         txCountBadge.textContent = '0 movimientos';
-        txHistoryList.innerHTML = '<div class="no-txs-msg"><i class="fa-solid fa-folder-open" style="margin-right: 0.4rem;"></i> No se registraron transacciones on-chain en los últimos 60 días para esta dirección.</div>';
+        txHistoryList.innerHTML = '<div class="no-txs-msg"><i class="fa-solid fa-folder-open" style="margin-right: 0.4rem;"></i> No se registraron transacciones on-chain en los últimos 90 días (3 meses) para esta dirección.</div>';
     }
 
     // Renderizar Sección: Acumulado Total de Ingresos (Desde Creación de la Wallet)
@@ -2387,7 +2388,7 @@ function filterConnections(filterType) {
             <div style="text-align: center; padding: 2.8rem 1rem; color: var(--text-muted);">
                 <i class="fa-solid fa-shield-halved" style="font-size: 2.2rem; color: #10b981; margin-bottom: 0.8rem; display: block;"></i>
                 <div style="color: #fff; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.35rem;">Sin conexiones externas registradas</div>
-                <div style="font-size: 0.78rem; line-height: 1.45; max-width: 320px; margin: 0 auto;">Esta dirección no presenta transferencias activas con billeteras externas ni entidades de riesgo en el libro mayor on-chain para los últimos 60 días.</div>
+                <div style="font-size: 0.78rem; line-height: 1.45; max-width: 320px; margin: 0 auto;">Esta dirección no presenta transferencias activas con billeteras externas ni entidades de riesgo en el libro mayor on-chain para los últimos 90 días (3 meses).</div>
             </div>
         `;
         return;

@@ -544,9 +544,23 @@ async function fetchLiveWalletData(address, network) {
     let freezeReasons = [];
 
     let rawTransactions = [];
+    let txHistoryLimited = false;
 
-    // Red TRON (TronGrid API Oficial + fallback Tronscan)
+    // Red TRON (TronGrid API Oficial + fallback Tronscan con reintento ante HTTP 429)
     if (network === 'tron') {
+        const USDT_TRC20_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+        let usdtFoundFromAccount = false;
+
+        const fetchTronWithRetry = async (url, options = {}, timeoutMs = 9000) => {
+            const resp = await fetchWithTimeout(url, options, timeoutMs);
+            if (resp && resp.status === 429) {
+                console.warn('[TRON] HTTP 429 rate limit, esperando 5.3s para reintentar:', url);
+                await new Promise(r => setTimeout(r, 5300));
+                return await fetchWithTimeout(url, options, timeoutMs);
+            }
+            return resp;
+        };
+
         // Intentar primero con TronGrid (solo mainnet oficial para respuesta instantánea)
         const tronGridEndpoints = [
             `https://api.trongrid.io/v1/accounts/${address}`
@@ -554,7 +568,7 @@ async function fetchLiveWalletData(address, network) {
 
         for (const endpoint of tronGridEndpoints) {
             try {
-                const resp = await fetchWithTimeout(endpoint, {
+                const resp = await fetchTronWithRetry(endpoint, {
                     headers: { 'Accept': 'application/json' }
                 }, 8000);
                 if (resp.ok) {
@@ -569,10 +583,11 @@ async function fetchLiveWalletData(address, network) {
                         if (acc.trc20 && Array.isArray(acc.trc20)) {
                             acc.trc20.forEach(tokenObj => {
                                 const usdtKey = Object.keys(tokenObj).find(k =>
-                                    k === 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
+                                    k === USDT_TRC20_CONTRACT
                                 );
                                 if (usdtKey) {
                                     usdtBalance = parseFloat(tokenObj[usdtKey]) / 1_000_000;
+                                    usdtFoundFromAccount = true;
                                 }
                             });
                         }
@@ -584,73 +599,144 @@ async function fetchLiveWalletData(address, network) {
             }
         }
 
-        // Consulta on-chain DIRECTA al contrato inteligente Tether USDT TRC-20 (balanceOf)
-        // Funciona para cualquier billetera incluso si no está activada en TRX en la tabla principal de TronGrid
-        try {
-            const hexSuffix = b58ToHexSuffix(address);
-            if (hexSuffix && hexSuffix.length === 40) {
-                const param = hexSuffix.padStart(64, '0');
-                const owner = '41' + hexSuffix;
-                const balResp = await fetchWithTimeout('https://api.trongrid.io/wallet/triggerconstantcontract', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contract_address: '41a614f803b6fd780986a42c78ec9c7f77e6ded13c', // Tether USDT TRC-20
-                        function_selector: 'balanceOf(address)',
-                        parameter: param,
-                        owner_address: owner
-                    })
-                }, 8000);
-                if (balResp.ok) {
-                    const balData = await balResp.json();
-                    if (balData.constant_result && balData.constant_result.length > 0) {
-                        const hexVal = balData.constant_result[0];
-                        if (hexVal && hexVal.length > 0) {
-                            const parsedInt = BigInt('0x' + hexVal);
-                            const contractBal = Number(parsedInt) / 1_000_000;
-                            if (contractBal > 0 || !realDataFound) {
-                                usdtBalance = contractBal;
-                                realDataFound = true;
+        // Consulta on-chain DIRECTA al contrato Tether USDT TRC-20 (balanceOf)
+        // Solo si /v1/accounts no devolvió ya el saldo USDT (evita consumir créditos extra y detonar HTTP 429)
+        if (!usdtFoundFromAccount) {
+            try {
+                const hexSuffix = b58ToHexSuffix(address);
+                if (hexSuffix && hexSuffix.length === 40) {
+                    const param = hexSuffix.padStart(64, '0');
+                    const owner = '41' + hexSuffix;
+                    const balResp = await fetchTronWithRetry('https://api.trongrid.io/wallet/triggerconstantcontract', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contract_address: '41a614f803b6fd780986a42c78ec9c7f77e6ded13c', // Tether USDT TRC-20
+                            function_selector: 'balanceOf(address)',
+                            parameter: param,
+                            owner_address: owner
+                        })
+                    }, 8000);
+                    if (balResp.ok) {
+                        const balData = await balResp.json();
+                        if (balData.constant_result && balData.constant_result.length > 0) {
+                            const hexVal = balData.constant_result[0];
+                            if (hexVal && hexVal.length > 0) {
+                                const parsedInt = BigInt('0x' + hexVal);
+                                const contractBal = Number(parsedInt) / 1_000_000;
+                                if (contractBal > 0 || !realDataFound) {
+                                    usdtBalance = contractBal;
+                                    realDataFound = true;
+                                }
                             }
                         }
                     }
                 }
+            } catch(err) {
+                console.warn('Error consultando balanceOf en contrato Tether TRC-20:', err);
             }
-        } catch(err) {
-            console.warn('Error consultando balanceOf en contrato Tether TRC-20:', err);
         }
 
-        // Consultar transacciones TRC-20 (USDT / USDC) y nativas TRX
-        // Estrategia Multi-Endpoint: 1° Tronscan API (abierta y sin problemas de CORS) -> 2° TronGrid API oficial
+        // Consultar transacciones TRC-20 (priorizando USDT oficial para evitar saturación con tokens spam/dust)
+        // Estrategia Multi-Endpoint con reintento ante HTTP 429: 1° Tronscan API -> 2° TronGrid API oficial
+        let anyTxEndpointSucceeded = false;
+        const pushTronscanTrc20 = (items) => {
+            items.forEach(item => {
+                const sym = item.tokenInfo?.tokenAbbr || 'USDT';
+                if (/[.]|(http|www|com|net|org|ai|xyz|vip)/i.test(sym) && sym.toUpperCase() !== 'USDT' && sym.toUpperCase() !== 'USDC') return;
+                rawTransactions.push({
+                    isTrc20: true,
+                    txID: item.transaction_id,
+                    block_timestamp: item.block_ts,
+                    from: item.from_address,
+                    to: item.to_address,
+                    symbol: sym,
+                    decimals: item.tokenInfo?.tokenDecimal || 6,
+                    value: item.quant,
+                    type: 'Transferencia ' + sym
+                });
+            });
+        };
+
         try {
-            const tsTrc20Resp = await fetchWithTimeout(`https://apilist.tronscanapi.com/api/token_trc20/transfers?limit=50&start=0&sort=-timestamp&count=true&relatedAddress=${address}`, {}, 8000);
-            if (tsTrc20Resp.ok) {
-                const tsTrc20Json = await tsTrc20Resp.json();
-                if (tsTrc20Json.token_transfers && Array.isArray(tsTrc20Json.token_transfers)) {
-                    tsTrc20Json.token_transfers.forEach(item => {
-                        rawTransactions.push({
-                            isTrc20: true,
-                            txID: item.transaction_id,
-                            block_timestamp: item.block_ts,
-                            from: item.from_address,
-                            to: item.to_address,
-                            symbol: item.tokenInfo?.tokenAbbr || 'USDT',
-                            decimals: item.tokenInfo?.tokenDecimal || 6,
-                            value: item.quant,
-                            type: 'Transferencia ' + (item.tokenInfo?.tokenAbbr || 'USDT')
-                        });
-                    });
+            const tsUsdtResp = await fetchTronWithRetry(
+                `https://apilist.tronscanapi.com/api/token_trc20/transfers?limit=50&start=0&sort=-timestamp&count=true&contract_address=${USDT_TRC20_CONTRACT}&relatedAddress=${address}`,
+                { headers: { 'Accept': 'application/json' } },
+                9000
+            );
+            if (tsUsdtResp.ok) {
+                anyTxEndpointSucceeded = true;
+                const tsUsdtJson = await tsUsdtResp.json();
+                if (tsUsdtJson.token_transfers && Array.isArray(tsUsdtJson.token_transfers)) {
+                    pushTronscanTrc20(tsUsdtJson.token_transfers);
                 }
             }
         } catch(e) {
-            console.warn('Error consultando transferencias TRC20 en Tronscan:', e);
+            console.warn('Error consultando transferencias USDT TRC20 en Tronscan:', e);
         }
 
-        // Si no hubo transferencias TRC-20, consultar transacciones nativas TRX en Tronscan
+        // Si no hubo transferencias USDT específicas, consultar TRC-20 general en Tronscan
         if (rawTransactions.length === 0) {
             try {
-                const tsTxResp = await fetchWithTimeout(`https://apilist.tronscanapi.com/api/transaction?sort=-timestamp&count=true&limit=50&start=0&address=${address}`, {}, 8000);
+                const tsTrc20Resp = await fetchTronWithRetry(
+                    `https://apilist.tronscanapi.com/api/token_trc20/transfers?limit=50&start=0&sort=-timestamp&count=true&relatedAddress=${address}`,
+                    { headers: { 'Accept': 'application/json' } },
+                    9000
+                );
+                if (tsTrc20Resp.ok) {
+                    anyTxEndpointSucceeded = true;
+                    const tsTrc20Json = await tsTrc20Resp.json();
+                    if (tsTrc20Json.token_transfers && Array.isArray(tsTrc20Json.token_transfers)) {
+                        pushTronscanTrc20(tsTrc20Json.token_transfers);
+                    }
+                }
+            } catch(e) {
+                console.warn('Error consultando transferencias TRC20 en Tronscan:', e);
+            }
+        }
+
+        // Fallback a TronGrid API TRC-20 (con reintento automático si TronGrid devuelve HTTP 429)
+        if (rawTransactions.length === 0) {
+            try {
+                const trc20Resp = await fetchTronWithRetry(
+                    `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=50&contract_address=${USDT_TRC20_CONTRACT}`,
+                    { headers: { 'Accept': 'application/json' } },
+                    9000
+                );
+                if (trc20Resp.ok) {
+                    anyTxEndpointSucceeded = true;
+                    const trc20Json = await trc20Resp.json();
+                    if (trc20Json.data && trc20Json.data.length > 0) {
+                        trc20Json.data.forEach(item => {
+                            rawTransactions.push({
+                                isTrc20: true,
+                                txID: item.transaction_id,
+                                block_timestamp: item.block_timestamp,
+                                from: item.from,
+                                to: item.to,
+                                symbol: item.token_info?.symbol || 'USDT',
+                                decimals: item.token_info?.decimals || 6,
+                                value: item.value,
+                                type: 'Transferencia ' + (item.token_info?.symbol || 'USDT')
+                            });
+                        });
+                    }
+                }
+            } catch(e) {
+                console.warn('Error consultando TRC20 en TronGrid:', e);
+            }
+        }
+
+        // Si no hubo transferencias TRC-20, consultar transacciones nativas TRX en Tronscan y TronGrid
+        if (rawTransactions.length === 0) {
+            try {
+                const tsTxResp = await fetchTronWithRetry(
+                    `https://apilist.tronscanapi.com/api/transaction?sort=-timestamp&count=true&limit=50&start=0&address=${address}`,
+                    { headers: { 'Accept': 'application/json' } },
+                    9000
+                );
                 if (tsTxResp.ok) {
+                    anyTxEndpointSucceeded = true;
                     const tsTxJson = await tsTxResp.json();
                     if (tsTxJson.data && Array.isArray(tsTxJson.data)) {
                         tsTxJson.data.forEach(item => {
@@ -673,49 +759,27 @@ async function fetchLiveWalletData(address, network) {
             }
         }
 
-        // Fallback a TronGrid API si Tronscan no devolvió transacciones
         if (rawTransactions.length === 0) {
             try {
-                const trc20Resp = await fetchWithTimeout(
-                    `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=50`,
-                    { headers: { 'Accept': 'application/json' } },
-                    8000
-                );
-                if (trc20Resp.ok) {
-                    const trc20Json = await trc20Resp.json();
-                    if (trc20Json.data && trc20Json.data.length > 0) {
-                        trc20Json.data.forEach(item => {
-                            rawTransactions.push({
-                                isTrc20: true,
-                                txID: item.transaction_id,
-                                block_timestamp: item.block_timestamp,
-                                from: item.from,
-                                to: item.to,
-                                symbol: item.token_info?.symbol || 'USDT',
-                                decimals: item.token_info?.decimals || 6,
-                                value: item.value,
-                                type: 'Transferencia ' + (item.token_info?.symbol || 'USDT')
-                            });
-                        });
-                    }
-                }
-            } catch(e) {}
-        }
-
-        if (rawTransactions.length === 0) {
-            try {
-                const txResp = await fetchWithTimeout(
+                const txResp = await fetchTronWithRetry(
                     `https://api.trongrid.io/v1/accounts/${address}/transactions?limit=50`,
                     { headers: { 'Accept': 'application/json' } },
-                    8000
+                    9000
                 );
                 if (txResp.ok) {
+                    anyTxEndpointSucceeded = true;
                     const txJson = await txResp.json();
                     if (txJson.data && txJson.data.length > 0) {
                         rawTransactions = txJson.data;
                     }
                 }
-            } catch(e) {}
+            } catch(e) {
+                console.warn('Error consultando TRX nativo en TronGrid:', e);
+            }
+        }
+
+        if (!anyTxEndpointSucceeded && rawTransactions.length === 0) {
+            txHistoryLimited = true;
         }
 
         totalTxs = rawTransactions.length;
@@ -934,7 +998,7 @@ async function fetchLiveWalletData(address, network) {
     }
 
     // Calcular análisis de riesgo en base a los datos on-chain obtenidos y estructurar transacciones
-    return buildAnalysisResult(address, network, nativeBalance, usdtBalance, totalTxs, realDataFound, rawTransactions, isFrozenOnChain, freezeEntity, freezeReasons);
+    return buildAnalysisResult(address, network, nativeBalance, usdtBalance, totalTxs, realDataFound, rawTransactions, isFrozenOnChain, freezeEntity, freezeReasons, txHistoryLimited);
 }
 
 /**
@@ -978,7 +1042,7 @@ function enforceStrictAddressBarrier(address, network, txList) {
 /**
  * Construye el reporte forense y AML evaluando patrones reales y verificación on-chain
  */
-function buildAnalysisResult(address, network, nativeBalance, usdtBalance, totalTxs, realDataFound, rawTransactions = [], isFrozenOnChain = false, freezeEntity = null, freezeReasons = []) {
+function buildAnalysisResult(address, network, nativeBalance, usdtBalance, totalTxs, realDataFound, rawTransactions = [], isFrozenOnChain = false, freezeEntity = null, freezeReasons = [], txHistoryLimited = false) {
     const netLabels = {
         'tron': 'TRON Network (TRC-20)',
         'ethereum': 'Ethereum Mainnet (ERC-20)',
@@ -1413,6 +1477,7 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
         riskLevel: riskLevel,
         riskColor: riskColor,
         isFrozen: isFrozen,
+        txHistoryLimited: txHistoryLimited,
         freezeData: freezeData,
         transactions: parsedTxs,
         findings: findings,
@@ -1843,6 +1908,9 @@ function renderReportCard(data) {
             `;
             txHistoryList.appendChild(item);
         });
+    } else if (data.txHistoryLimited) {
+        txCountBadge.textContent = 'Límite API';
+        txHistoryList.innerHTML = '<div class="no-txs-msg" style="color:#f59e0b;border-color:rgba(245,158,11,0.35);"><i class="fa-solid fa-triangle-exclamation" style="margin-right: 0.4rem;"></i> Límite temporal del explorador blockchain (HTTP 429 / tiempo de espera). Vuelve a escanear en unos segundos para cargar el desglose de operaciones.</div>';
     } else {
         txCountBadge.textContent = '0 movimientos';
         txHistoryList.innerHTML = '<div class="no-txs-msg"><i class="fa-solid fa-folder-open" style="margin-right: 0.4rem;"></i> No se registraron transacciones on-chain en los últimos 90 días (3 meses) para esta dirección.</div>';

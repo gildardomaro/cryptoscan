@@ -1,10 +1,10 @@
 // CryptoGuard AML Scanner Service Worker (Optimización para redes móviles y sin Wi-Fi)
-const CACHE_NAME = 'cryptoscan-cache-v2.9';
+const CACHE_NAME = 'cryptoscan-cache-v3.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './styles.css?v=2.9',
-  './app.js?v=2.9'
+  './styles.css?v=3.0',
+  './app.js?v=3.0'
 ];
 
 self.addEventListener('install', (event) => {

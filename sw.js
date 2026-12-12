@@ -1,10 +1,14 @@
 // CryptoGuard AML Scanner Service Worker (Optimización para redes móviles y sin Wi-Fi)
-const CACHE_NAME = 'cryptoscan-cache-v3.0';
+// v3.1 — Estrategia revisada: el HTML se sirve SIEMPRE desde la red (o caché solo si
+// no hay conexión). Antes, 'stale-while-revalidate' podía servir un index.html antiguo
+// junto a un app.js nuevo, provocando referencias a elementos inexistentes y un reporte
+// que nunca se dibujaba (la app "se quedaba procesando" sin dar resultado).
+const CACHE_NAME = 'cryptoscan-cache-v3.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './styles.css?v=3.0',
-  './app.js?v=3.0'
+  './styles.css?v=3.1',
+  './app.js?v=3.1'
 ];
 
 self.addEventListener('install', (event) => {
@@ -20,47 +24,64 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+      .catch(() => {})
   );
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+  const request = event.request;
 
-  // Ignorar métodos que no sean GET y APIs dinámicas on-chain de blockchain
-  if (
-    event.request.method !== 'GET' ||
-    url.hostname.includes('trongrid.io') ||
-    url.hostname.includes('tronscan') ||
-    url.hostname.includes('blockscout.com') ||
-    url.hostname.includes('blockstream.info') ||
-    url.hostname.includes('publicnode.com') ||
-    url.hostname.includes('1rpc.io') ||
-    url.hostname.includes('solana.com')
-  ) {
+  if (request.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(request.url); } catch (e) { return; }
+
+  // APIs on-chain y CDNs: SIEMPRE van a la red, nunca se cachean.
+  // (Una respuesta corrupta o vacía en caché dejaba la app sin librerías críticas.)
+  const bypassHosts = [
+    'trongrid.io', 'tronscan', 'blockscout.com', 'blockstream.info',
+    'publicnode.com', '1rpc.io', 'solana.com', 'llamarpc.com',
+    'binance.org', 'drpc.org', 'ankr.com',
+    'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'
+  ];
+  if (bypassHosts.some((host) => url.hostname.includes(host))) return;
+
+  // Documentos HTML: red primero (garantiza markup y JS de la misma versión).
+  const isDocument = request.mode === 'navigate' ||
+    (request.headers.get('accept') || '').includes('text/html');
+
+  if (isDocument) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
+    );
     return;
   }
 
-  // Estrategia Stale-While-Revalidate para archivos locales y assets estáticos
+  // Resto de assets locales: caché primero, revalidando en segundo plano.
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
-        }
-        return networkResponse;
-      }).catch(() => cachedResponse);
+    caches.match(request).then((cachedResponse) => {
+      const fetchPromise = fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
+          }
+          return networkResponse;
+        })
+        .catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
     })

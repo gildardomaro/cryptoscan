@@ -81,6 +81,7 @@ function generateFallbackReport(address, network) {
     return {
         address: address,
         network: network,
+        isFallback: true, // Marca: reporte de contingencia, sin datos on-chain verificados
         networkLabel: netLabels[network] || network.toUpperCase(),
         snapshotUSDT: '0,00 US$',
         snapshotNative: `0,000 ${tickers.sub}`,
@@ -1477,6 +1478,7 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
         riskLevel: riskLevel,
         riskColor: riskColor,
         isFrozen: isFrozen,
+        isFallback: !realDataFound, // Sin datos on-chain verificados: el reporte debe advertirlo
         txHistoryLimited: txHistoryLimited,
         freezeData: freezeData,
         transactions: parsedTxs,
@@ -1598,9 +1600,15 @@ async function startScanProcess(address, network) {
             btnLoading.style.display = 'none';
             btnSubmit.disabled = false;
 
-            renderReportCard(scanResult);
-            resultCard.style.display = 'block';
-            resultCard.scrollIntoView({ behavior: 'smooth' });
+            try {
+                renderReportCard(scanResult);
+            } catch (renderErr) {
+                console.error('[Render] Error fatal al renderizar el reporte:', renderErr);
+            } finally {
+                // RED DE SEGURIDAD: pase lo que pase, nunca se deja al usuario sin resultado.
+                resultCard.style.display = 'block';
+                try { resultCard.scrollIntoView({ behavior: 'smooth' }); } catch (e) { /* navegador sin scroll suave */ }
+            }
         }, 400);
     }, 1200);
 }
@@ -1666,15 +1674,27 @@ function executeScanWithData(data) {
                 btnLoading.style.display = 'none';
                 btnSubmit.disabled = false;
 
-                if (!data.connections || !data.connectionCounts) {
-                    const conn = buildWalletConnections(data.address, data.network, data.transactions || [], data.riskPercent, data.isFrozen, 50000);
-                    data.connections = conn.list;
-                    data.connectionCounts = conn.counts;
+                try {
+                    if (!data.connections || !data.connectionCounts) {
+                        const conn = buildWalletConnections(data.address, data.network, data.transactions || [], data.riskPercent, data.isFrozen, 50000);
+                        data.connections = conn.list;
+                        data.connectionCounts = conn.counts;
+                    }
+                } catch (connErr) {
+                    console.warn('[Render] No se pudieron calcular las contrapartes:', connErr);
+                    data.connections = data.connections || [];
+                    data.connectionCounts = data.connectionCounts || { low: 0, medium: 0, high: 0 };
                 }
 
-                renderReportCard(data);
-                resultCard.style.display = 'block';
-                resultCard.scrollIntoView({ behavior: 'smooth' });
+                try {
+                    renderReportCard(data);
+                } catch (renderErr) {
+                    console.error('[Render] Error fatal al renderizar el reporte:', renderErr);
+                } finally {
+                    // RED DE SEGURIDAD: el resultado se muestra siempre.
+                    resultCard.style.display = 'block';
+                    try { resultCard.scrollIntoView({ behavior: 'smooth' }); } catch (e) { /* navegador sin scroll suave */ }
+                }
             }, 400);
         }
     }, 600);
@@ -1685,6 +1705,16 @@ function executeScanWithData(data) {
  */
 function renderReportCard(data) {
     currentScanData = data;
+
+    // Aviso honesto: si no se pudo leer la blockchain, el reporte es de contingencia.
+    if (data && data.isFallback) {
+        showDataWarning('No se pudieron leer datos on-chain (red lenta, RPC saturado o bloqueado). Este reporte muestra valores de contingencia y NO debe usarse como verificación AML. Vuelve a escanear en unos segundos.');
+    } else {
+        const stale = document.querySelector('#result-card-container .data-warning-banner');
+        if (stale) stale.remove();
+    }
+
+    try {
     // Dirección y metadatos
     document.getElementById('res-address').textContent = data.address;
     document.getElementById('res-network').textContent = data.networkLabel;
@@ -1936,6 +1966,44 @@ function renderReportCard(data) {
         else if (data.network === 'bsc') inflowNativeIcon.className = 'fa-solid fa-coins';
         else if (data.network === 'polygon') inflowNativeIcon.className = 'fa-solid fa-shapes';
     }
+    } catch (err) {
+        // Un bloque roto (elemento ausente por caché antigua, dato inesperado…)
+        // no debe impedir que el usuario vea el reporte completo.
+        console.error('[Render] Error al construir el reporte:', err);
+        showDataWarning('El reporte se generó parcialmente: algunos bloques no pudieron dibujarse. La dirección y el nivel de riesgo sí están disponibles.');
+    }
+}
+
+/**
+ * Inserta (o reemplaza) un aviso visible en la parte superior de la tarjeta de resultados.
+ * Sirve para que el usuario siempre sepa por qué un dato falta, en lugar de ver la app "colgada".
+ */
+function showDataWarning(message) {
+    const card = document.getElementById('result-card-container');
+    if (!card) return;
+
+    const existing = card.querySelector('.data-warning-banner');
+    if (existing) existing.remove();
+
+    const banner = document.createElement('div');
+    banner.className = 'data-warning-banner';
+    banner.setAttribute('role', 'status');
+    banner.innerHTML = `
+        <i class="fa-solid fa-circle-info" style="flex:0 0 auto;margin-top:2px;"></i>
+        <span>${message}</span>
+        <button type="button" aria-label="Cerrar aviso" style="margin-left:auto;background:none;border:0;color:inherit;cursor:pointer;font-size:1rem;line-height:1;opacity:.7;">&times;</button>
+    `;
+    banner.style.cssText = [
+        'display:flex', 'gap:.6rem', 'align-items:flex-start',
+        'margin:0 0 1rem', 'padding:.85rem 1rem',
+        'border-radius:12px',
+        'background:rgba(245,158,11,.12)',
+        'border:1px solid rgba(245,158,11,.38)',
+        'color:#fbbf24', 'font-size:.82rem', 'line-height:1.45'
+    ].join(';');
+
+    banner.querySelector('button').addEventListener('click', () => banner.remove());
+    card.insertBefore(banner, card.firstChild);
 }
 
 /**
@@ -1943,15 +2011,28 @@ function renderReportCard(data) {
  */
 function renderDonutChart(riskPercent, riskColor) {
     const canvas = document.getElementById('riskDonutChart');
-    const ctx = canvas.getContext('2d');
+    if (!canvas) return;
 
+    const ctx = canvas.getContext('2d');
     const safePercent = Math.max(0, 100 - riskPercent);
 
     if (riskChartInstance) {
-        riskChartInstance.destroy();
+        try { riskChartInstance.destroy(); } catch (e) { /* instancia corrupta */ }
+        riskChartInstance = null;
     }
 
-    riskChartInstance = new Chart(ctx, {
+    // DEGRADACIÓN CONTROLADA: Chart.js vive en un CDN externo y puede no estar
+    // disponible (bloqueador de anuncios, red corporativa/filtrada, CDN caído,
+    // respuesta corrupta del Service Worker). Antes, un ReferenceError aquí
+    // abortaba TODO el render del reporte y la app se quedaba sin resultado.
+    if (typeof Chart === 'undefined') {
+        console.warn('[Chart] Chart.js no disponible; dibujando dona de respaldo en canvas 2D.');
+        drawFallbackDonut(canvas, riskPercent, riskColor);
+        return;
+    }
+
+    try {
+        riskChartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
             labels: ['Riesgo', 'Seguro'],
@@ -1987,7 +2068,60 @@ function renderDonutChart(riskPercent, riskColor) {
                 duration: 900
             }
         }
-    });
+        });
+    } catch (err) {
+        // Cualquier fallo de Chart.js (CDN a medias, canvas sin soporte, etc.)
+        // nunca debe impedir que el usuario vea su reporte.
+        console.warn('[Chart] Falló la construcción del gráfico; usando dona de respaldo:', err);
+        riskChartInstance = null;
+        drawFallbackDonut(canvas, riskPercent, riskColor);
+    }
+}
+
+/**
+ * Dona de respaldo dibujada con la API nativa de Canvas 2D (cero dependencias externas).
+ * Garantiza que el bloque de riesgo siempre se vea aunque Chart.js no cargue.
+ */
+function drawFallbackDonut(canvas, riskPercent, riskColor) {
+    try {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = canvas.clientWidth || canvas.width || 220;
+        const cssH = canvas.clientHeight || canvas.height || 220;
+        const size = Math.max(40, Math.min(cssW, cssH));
+
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, size, size);
+
+        const center = size / 2;
+        const lineWidth = Math.max(8, size * 0.13);
+        const radius = center - lineWidth / 2 - 2;
+        const start = -Math.PI / 2;
+        const share = Math.max(0, Math.min(100, Number(riskPercent) || 0)) / 100;
+
+        // Pista de fondo (porción "segura")
+        ctx.beginPath();
+        ctx.arc(center, center, radius, 0, Math.PI * 2);
+        ctx.lineWidth = lineWidth;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.stroke();
+
+        // Porción de riesgo
+        if (share > 0) {
+            ctx.beginPath();
+            ctx.arc(center, center, radius, start, start + Math.PI * 2 * share);
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = riskColor || '#ef4444';
+            ctx.stroke();
+        }
+    } catch (e) {
+        // Si ni el canvas funciona, se pierde solo el gráfico, nunca el reporte.
+        console.warn('[Chart] Tampoco se pudo dibujar la dona de respaldo:', e);
+    }
 }
 
 /**

@@ -83,8 +83,7 @@ function generateFallbackReport(address, network) {
         network: network,
         isFallback: true, // Marca: reporte de contingencia, sin datos on-chain verificados
         networkLabel: netLabels[network] || network.toUpperCase(),
-        snapshotUSDT: '0,00 US$',
-        snapshotNative: `0,000 ${tickers.sub}`,
+        activityWindow: { days: 90, movements: 0, counterparties: 0 },
         liveUSDT: '0,00 US$',
         liveNative: `0,000 ${tickers.sub}`,
         riskPercent: 12,
@@ -1222,10 +1221,9 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
     // Formatear montos
     const formattedLiveUSDT = `${usdtBalance.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} US$`;
     const formattedLiveNative = `${nativeBalance.toLocaleString('es-ES', { minimumFractionDigits: 3, maximumFractionDigits: 6 })} ${tickers.sub}`;
-    
-    // Snapshot AML de referencia (saldo base de cotejo)
-    const snapshotUSDTVal = usdtBalance > 0 ? (usdtBalance * 0.95).toFixed(2) : "0,00";
-    const snapshotNativeVal = nativeBalance > 0 ? (nativeBalance * 0.98).toFixed(3) : "0,000";
+
+    // NOTA: antes existía aquí un "Snapshot AML" calculado como saldo × 0.95.
+    // Era un dato inventado presentado como balance histórico. Se eliminó.
 
     // Estado de congelamiento on-chain estructurado
     const freezeData = isFrozen ? {
@@ -1470,10 +1468,14 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
         address: address,
         network: network,
         networkLabel: netLabels[network] || network.toUpperCase(),
-        snapshotUSDT: `${parseFloat(snapshotUSDTVal).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} US$`,
-        snapshotNative: `${parseFloat(snapshotNativeVal).toLocaleString('es-ES', { minimumFractionDigits: 3, maximumFractionDigits: 6 })} ${tickers.sub}`,
         liveUSDT: formattedLiveUSDT,
         liveNative: formattedLiveNative,
+        // Actividad real de la ventana analizada (sustituye al "snapshot" inventado)
+        activityWindow: {
+            days: 90,
+            movements: parsedTxs.length,
+            counterparties: (walletConnections.list || []).length
+        },
         riskPercent: riskScore,
         riskLevel: riskLevel,
         riskColor: riskColor,
@@ -1724,8 +1726,12 @@ function renderReportCard(data) {
     document.getElementById('res-date').textContent = formattedDate;
 
     // Balances
-    document.getElementById('snapshot-main-amount').textContent = data.snapshotUSDT;
-    document.getElementById('snapshot-sub-amount').textContent = data.snapshotNative;
+    const activity = data.activityWindow || {
+        movements: (data.transactions || []).length,
+        counterparties: (data.connections || []).length
+    };
+    document.getElementById('snapshot-main-amount').textContent = String(activity.movements);
+    document.getElementById('snapshot-sub-amount').textContent = String(activity.counterparties);
     document.getElementById('live-main-amount').textContent = data.liveUSDT;
     document.getElementById('live-sub-amount').textContent = data.liveNative;
     document.getElementById('live-updated-time').textContent = `Actualizado: ${formattedDate}`;
@@ -1868,9 +1874,9 @@ function renderReportCard(data) {
     if (amlbotMed) amlbotMed.textContent = `${counts.medium} conexiones`;
     if (amlbotHigh) {
         amlbotHigh.textContent = `${counts.high} ${counts.high === 1 ? 'conexión' : 'conexiones'}`;
-        amlbotHigh.className = 'amlbot-value amlbot-blurred-val'; // Inicialmente borroso
+        amlbotHigh.className = 'amlbot-value';
     }
-    if (amlbotBtnText) amlbotBtnText.textContent = 'Desbloquear datos ocultos';
+    if (amlbotBtnText) amlbotBtnText.textContent = 'Ver contrapartes identificadas';
 
     if (amlbotStatus) {
         if (counts.high > 0) {
@@ -2136,8 +2142,13 @@ function preparePDFTemplate(data, chartDataUrl) {
     document.getElementById('pdf-date').textContent = formattedDate;
 
     // Balances
-    document.getElementById('pdf-snapshot-usdt').textContent = data.snapshotUSDT;
-    document.getElementById('pdf-snapshot-native').textContent = data.snapshotNative;
+    // Actividad verificada (sustituye al antiguo "snapshot" inventado)
+    const pdfActivity = data.activityWindow || {
+        movements: (data.transactions || []).length,
+        counterparties: (data.connections || []).length
+    };
+    document.getElementById('pdf-snapshot-usdt').textContent = `${pdfActivity.movements} movimientos`;
+    document.getElementById('pdf-snapshot-native').textContent = `${pdfActivity.counterparties} contrapartes`;
     document.getElementById('pdf-live-usdt').textContent = data.liveUSDT;
     document.getElementById('pdf-live-native').textContent = data.liveNative;
 
@@ -2659,87 +2670,34 @@ function copyTextToClipboard(text) {
  * Info informativa del módulo AMLBot
  */
 function showAmlbotInfo() {
-    alert('Módulo de Inteligencia Forense AML: Mapea el grafo transaccional de la billetera, clasificando contrapartes de entrada y salida entre exchanges regulados, plataformas P2P y entidades de alto riesgo.');
+    alert('Exposición de contrapartes (análisis nativo)\n\n' +
+        'Este panel NO es AMLBot ni MistTrack: no hay proveedores externos conectados. ' +
+        'Las contrapartes se deducen localmente a partir de las direcciones que aparecen en las ' +
+        'transacciones on-chain de los últimos 90 días, clasificándolas por heurística en bajo, ' +
+        'medio y alto riesgo (mezcladores conocidos, contratos sospechosos y volumen atípico).\n\n' +
+        'Una verificación de clustering criminal real requiere un proveedor AML con API y un backend ' +
+        'propio que la consulte.');
 }
 
 /**
- * Alterna la visibilidad del drawer de configuración de API AML
+ * Higiene de privacidad.
+ *
+ * Versiones anteriores mostraban un panel "Conectar API AML Externa" que invitaba
+ * a pegar una API Key de AMLBot/MistTrack y la guardaba en localStorage... sin
+ * usarla jamás en ninguna petición. Guardar un secreto real en localStorage no
+ * aportaba nada y es legible por cualquier script del origen.
+ *
+ * El panel se eliminó y aquí se purga cualquier clave residual que haya quedado.
  */
-function toggleApiSettings() {
-    const drawer = document.getElementById('api-settings-drawer');
-    if (!drawer) return;
-    drawer.style.display = drawer.style.display === 'none' ? 'block' : 'none';
-    if (drawer.style.display === 'block') {
-        loadAmlApiConfig();
-    }
-}
-
-/**
- * Gestiona el cambio de proveedor en el select de API
- */
-function handleProviderChange() {
-    const provider = document.getElementById('aml-provider-select').value;
-    const keyContainer = document.getElementById('api-key-input-container');
-    if (keyContainer) {
-        keyContainer.style.display = provider === 'native' ? 'none' : 'block';
-    }
-}
-
-/**
- * Guarda la configuración de la API AML en localStorage
- */
-function saveAmlApiConfig() {
-    const provider = document.getElementById('aml-provider-select').value;
-    const apiKey = document.getElementById('aml-api-key-input').value.trim();
-
-    if (provider !== 'native' && !apiKey) {
-        alert('Por favor introduce tu API Key o Token para el proveedor seleccionado.');
-        return;
-    }
-
-    localStorage.setItem('cryptoguard_aml_provider', provider);
-    localStorage.setItem('cryptoguard_aml_api_key', apiKey);
-    
-    updateApiStatusBadge(provider, apiKey);
-    showToast('Configuración de API AML guardada con éxito');
-}
-
-/**
- * Carga la configuración guardada de la API AML
- */
-function loadAmlApiConfig() {
-    const provider = localStorage.getItem('cryptoguard_aml_provider') || 'native';
-    const apiKey = localStorage.getItem('cryptoguard_aml_api_key') || '';
-
-    const select = document.getElementById('aml-provider-select');
-    const input = document.getElementById('aml-api-key-input');
-    const keyContainer = document.getElementById('api-key-input-container');
-
-    if (select) select.value = provider;
-    if (input) input.value = apiKey;
-    if (keyContainer) {
-        keyContainer.style.display = provider === 'native' ? 'none' : 'block';
-    }
-
-    updateApiStatusBadge(provider, apiKey);
-}
-
-/**
- * Actualiza el indicador visual del estado de la API
- */
-function updateApiStatusBadge(provider, apiKey) {
-    const badge = document.getElementById('api-status-badge');
-    if (!badge) return;
-
-    if (provider === 'amlbot' && apiKey) {
-        badge.className = 'api-status-badge status-connected';
-        badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> AMLBot API Conectada';
-    } else if (provider === 'misttrack' && apiKey) {
-        badge.className = 'api-status-badge status-connected';
-        badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> MistTrack API Conectada';
-    } else {
-        badge.className = 'api-status-badge status-native';
-        badge.innerHTML = 'Modo: Motor On-Chain Nativo';
+function purgeLegacyAmlCredentials() {
+    try {
+        if (localStorage.getItem('cryptoguard_aml_api_key')) {
+            localStorage.removeItem('cryptoguard_aml_api_key');
+            console.info('[Privacidad] Se eliminó una API Key AML almacenada por una versión anterior.');
+        }
+        localStorage.removeItem('cryptoguard_aml_provider');
+    } catch (e) {
+        // localStorage puede estar bloqueado (modo privado, políticas del navegador)
     }
 }
 
@@ -2752,7 +2710,7 @@ function handleNetworkChange() {
 
 // Inicialización automática de bienvenida
 window.addEventListener('DOMContentLoaded', () => {
-    loadAmlApiConfig();
+    purgeLegacyAmlCredentials();
 
     const walletInput = document.getElementById('wallet-input');
     if (walletInput) {

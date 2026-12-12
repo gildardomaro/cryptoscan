@@ -3713,3 +3713,69 @@ body {
     }
 }
 
+
+/* Nota de metodología del puntaje de riesgo (transparencia) */
+.risk-methodology-note {
+    display: flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+    margin: 0.5rem 0 1rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 10px;
+    background: rgba(59, 130, 246, 0.08);
+    border: 1px solid rgba(59, 130, 246, 0.22);
+    color: #93b4d8;
+    font-size: 0.73rem;
+    line-height: 1.5;
+}
+
+.risk-methodology-note i {
+    color: #60a5fa;
+    margin-top: 2px;
+    flex: 0 0 auto;
+}
+
+.risk-methodology-note strong {
+    color: #cbd5e1;
+}
+/* ---------------------------------------------------------------------------
+   Tarjetas de "Total Acumulado de Ingresos".
+   El informe vive dentro de una tarjeta de 550px: tres columnas nunca caben y
+   las cifras se partian letra por letra ("0 / deposi / tos"). Una fila por
+   metrica, con la etiqueta a la izquierda y el valor a la derecha.
+   --------------------------------------------------------------------------- */
+.all-time-inflow-grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+}
+
+.inflow-metric-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.75rem;
+    padding: 0.7rem 0.95rem;
+}
+
+.inflow-metric-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.74rem;
+    line-height: 1.3;
+}
+
+.inflow-metric-value {
+    flex: 0 0 auto;
+    font-size: 1.05rem;
+    text-align: right;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+.inflow-metric-hint {
+    flex: 1 1 100%;
+    font-size: 0.68rem;
+    line-height: 1.35;
+}

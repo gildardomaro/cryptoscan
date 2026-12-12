@@ -3,12 +3,12 @@
 // no hay conexión). Antes, 'stale-while-revalidate' podía servir un index.html antiguo
 // junto a un app.js nuevo, provocando referencias a elementos inexistentes y un reporte
 // que nunca se dibujaba (la app "se quedaba procesando" sin dar resultado).
-const CACHE_NAME = 'cryptoscan-cache-v3.1';
+const CACHE_NAME = 'cryptoscan-cache-v3.2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './styles.css?v=3.1',
-  './app.js?v=3.1'
+  './styles.css?v=3.2',
+  './app.js?v=3.2'
 ];
 
 self.addEventListener('install', (event) => {

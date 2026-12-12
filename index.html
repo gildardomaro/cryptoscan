@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CryptoGuard AML Scanner | EscÃ¡ner Forense Multi-Blockchain</title>
-    <meta name="description" content="EscÃ¡ner y auditorÃ­a de riesgo AML para billeteras de Bitcoin, Ethereum, TRON, Solana, BNB y Polygon.">
-    <!-- PreconexiÃ³n DNS y optimizaciÃ³n para redes mÃ³viles 4G/5G y sin Wi-Fi -->
+    <title>CryptoGuard AML Scanner | Escáner Forense Multi-Blockchain</title>
+    <meta name="description" content="Escáner y auditoría de riesgo AML para billeteras de Bitcoin, Ethereum, TRON, Solana, BNB y Polygon.">
+    <!-- Preconexión DNS y optimización para redes móviles 4G/5G y sin Wi-Fi -->
     <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -22,9 +22,9 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 
     <!-- Estilos Principales -->
-    <link rel="stylesheet" href="styles.css?v=3.1">
+    <link rel="stylesheet" href="styles.css?v=3.2">
 
-    <!-- LibrerÃ­as de soporte cargadas con defer (NUNCA bloquean la renderizaciÃ³n inicial del explorador) -->
+    <!-- Librerías de soporte cargadas con defer (NUNCA bloquean la renderización inicial del explorador) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
 </head>
@@ -42,7 +42,7 @@
                 </div>
                 <div class="brand-text">
                     <h1>CryptoGuard <span>AML</span></h1>
-                    <span class="badge-tag">Multi-Chain Forensic v3.1</span>
+                    <span class="badge-tag">Multi-Chain Forensic v3.2</span>
                 </div>
             </div>
 
@@ -54,11 +54,11 @@
     </header>
 
     <main class="main-content">
-        <!-- Panel de Entrada de BÃºsqueda -->
+        <!-- Panel de Entrada de Búsqueda -->
         <section class="search-section">
             <div class="section-title">
-                <h2>AuditorÃ­a de Riesgo y Origen de Fondos</h2>
-                <p>Verifica si una billetera estÃ¡ vinculada a lavado de dinero, estafas, mezcladores o sanciones internacionales.</p>
+                <h2>Auditoría de Riesgo y Origen de Fondos</h2>
+                <p>Verifica si una billetera está vinculada a lavado de dinero, estafas, mezcladores o sanciones internacionales.</p>
             </div>
 
             <div class="search-card">
@@ -67,20 +67,20 @@
                         <label for="network-select">Red Blockchain</label>
                         <div class="custom-select">
                             <select id="network-select" onchange="handleNetworkChange()">
-                                <option value="auto">âš¡ Auto-detectar Red</option>
-                                <option value="tron">ðŸ”´ TRON (TRX / USDT TRC-20)</option>
-                                <option value="ethereum">ðŸ”µ Ethereum (ETH / ERC-20)</option>
-                                <option value="bitcoin">ðŸŸ  Bitcoin (BTC)</option>
-                                <option value="solana">ðŸŸ£ Solana (SOL / SPL)</option>
-                                <option value="bsc">ðŸŸ¡ BNB Chain (BNB / BEP-20)</option>
-                                <option value="polygon">ðŸ”· Polygon (POL)</option>
+                                <option value="auto">⚡ Auto-detectar Red</option>
+                                <option value="tron">🔴 TRON (TRX / USDT TRC-20)</option>
+                                <option value="ethereum">🔵 Ethereum (ETH / ERC-20)</option>
+                                <option value="bitcoin">🟠 Bitcoin (BTC)</option>
+                                <option value="solana">🟣 Solana (SOL / SPL)</option>
+                                <option value="bsc">🟡 BNB Chain (BNB / BEP-20)</option>
+                                <option value="polygon">🔷 Polygon (POL)</option>
                             </select>
                             <i class="fa-solid fa-chevron-down select-arrow"></i>
                         </div>
                     </div>
 
                     <div class="input-address-wrapper">
-                        <label for="wallet-input">DirecciÃ³n PÃºblica de la Billetera</label>
+                        <label for="wallet-input">Dirección Pública de la Billetera</label>
                         <div class="input-with-actions">
                             <i class="fa-solid fa-magnifying-glass input-icon"></i>
                             <input 
@@ -116,8 +116,8 @@
                             <i class="fa-brands fa-whatsapp"></i>
                         </div>
                         <div class="qr-shortcut-texts">
-                            <span class="qr-shortcut-title">Â¿Tienes una captura o foto de WhatsApp con cÃ³digo QR?</span>
-                            <span class="qr-shortcut-sub">Lee la imagen, extrae la direcciÃ³n automÃ¡ticamente y cÃ³piala al portapapeles</span>
+                            <span class="qr-shortcut-title">¿Tienes una captura o foto de WhatsApp con código QR?</span>
+                            <span class="qr-shortcut-sub">Lee la imagen, extrae la dirección automáticamente y cópiala al portapapeles</span>
                         </div>
                     </div>
                     <button type="button" class="btn-qr-shortcut-cta">
@@ -126,7 +126,7 @@
                     </button>
                 </div>
 
-                <!-- Demos rÃ¡pidas de prueba -->
+                <!-- Demos rápidas de prueba -->
                 <div class="quick-demos">
                     <span class="quick-label">Prueba con billeteras ejemplo:</span>
                     <div class="quick-buttons">
@@ -171,8 +171,8 @@
                             <i class="fa-solid fa-circle-xmark" id="status-main-icon"></i>
                         </div>
                         <div class="status-title-group">
-                            <h2 id="report-main-title">Resultado del AnÃ¡lisis</h2>
-                            <span id="report-subtitle" class="report-subtitle">DetecciÃ³n de Actividad de Riesgo</span>
+                            <h2 id="report-main-title">Resultado del Análisis</h2>
+                            <span id="report-subtitle" class="report-subtitle">Detección de Actividad de Riesgo</span>
                         </div>
                     </div>
                     <div class="header-actions">
@@ -186,10 +186,10 @@
                 <!-- Detalles de la Billetera -->
                 <div class="address-metadata-block">
                     <div class="meta-row address-row">
-                        <span class="meta-label">DirecciÃ³n:</span>
+                        <span class="meta-label">Dirección:</span>
                         <div class="address-copy-box">
                             <span class="address-text" id="res-address">TTzxFKX8bzBoBZ2jatrUUYKZJ67Cyvi6G6</span>
-                            <button class="btn-copy-address" onclick="copyAddress()" title="Copiar direcciÃ³n">
+                            <button class="btn-copy-address" onclick="copyAddress()" title="Copiar dirección">
                                 <i class="fa-regular fa-copy"></i>
                             </button>
                         </div>
@@ -199,7 +199,7 @@
                         <span class="meta-value chain-badge" id="res-network">TRON Network (TRC-20)</span>
                     </div>
                     <div class="meta-row">
-                        <span class="meta-label">Fecha de AnÃ¡lisis:</span>
+                        <span class="meta-label">Fecha de Análisis:</span>
                         <span class="meta-value mono-text" id="res-date">--/--/---- --:--:--</span>
                     </div>
                 </div>
@@ -210,20 +210,20 @@
                         <i class="fa-solid fa-wallet"></i> Balances:
                     </div>
 
-                    <!-- Snapshot AML (HistÃ³rico en incidente/reporte) -->
+                    <!-- Actividad verificada (datos reales de los últimos 90 días) -->
                     <div class="balance-card snapshot-card">
                         <div class="card-meta-top">
                             <i class="fa-regular fa-calendar-check"></i>
-                            <span>Snapshot AML (momento del reporte)</span>
+                            <span>Actividad verificada (últimos 90 días)</span>
                         </div>
                         <div class="token-balance-grid">
                             <div class="token-item primary-token">
-                                <span class="token-ticker" id="snapshot-main-ticker">USDT</span>
-                                <span class="token-amount" id="snapshot-main-amount">254,04 US$</span>
+                                <span class="token-ticker" id="snapshot-main-ticker">MOVIMIENTOS</span>
+                                <span class="token-amount" id="snapshot-main-amount">0</span>
                             </div>
                             <div class="token-item secondary-token">
-                                <span class="token-ticker" id="snapshot-sub-ticker">TRX</span>
-                                <span class="token-amount" id="snapshot-sub-amount">884,001</span>
+                                <span class="token-ticker" id="snapshot-sub-ticker">CONTRAPARTES</span>
+                                <span class="token-amount" id="snapshot-sub-amount">0</span>
                             </div>
                         </div>
                     </div>
@@ -253,7 +253,7 @@
                     </div>
                 </div>
 
-                <!-- MÃ³dulo de Estado de Congelamiento / ConfiscaciÃ³n On-Chain -->
+                <!-- Módulo de Estado de Congelamiento / Confiscación On-Chain -->
                 <div class="freeze-status-card" id="freeze-status-card">
                     <div class="freeze-card-header">
                         <div class="freeze-badge-group">
@@ -264,7 +264,7 @@
                     </div>
 
                     <div class="freeze-details-content" id="freeze-details-content">
-                        <!-- Generado dinÃ¡micamente si estÃ¡ congelada o limpia -->
+                        <!-- Generado dinámicamente si está congelada o limpia -->
                     </div>
                 </div>
 
@@ -277,9 +277,15 @@
                     </div>
                 </div>
 
-                <!-- VisualizaciÃ³n de Riesgo (GrÃ¡fico de Dona) -->
+                <!-- Metodología del puntaje (transparencia) -->
+                <div class="risk-methodology-note">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span><strong>Metodología:</strong> el puntaje combina la verificación directa de lista negra del contrato Tether (USDT TRC-20/ERC-20) con una heurística de volumen y actividad on-chain. <strong>No es un análisis de trazabilidad AML</strong> con listas OFAC/SDN ni clustering de mezcladores.</span>
+                </div>
+
+                <!-- Visualización de Riesgo (Gráfico de Dona) -->
                 <div class="chart-section">
-                    <h3 class="chart-title">VisualizaciÃ³n de Riesgo</h3>
+                    <h3 class="chart-title">Visualización de Riesgo</h3>
                     <div class="donut-chart-container">
                         <canvas id="riskDonutChart"></canvas>
                     </div>
@@ -289,13 +295,13 @@
                     </div>
                 </div>
 
-                <!-- Resumen de AnÃ¡lisis / Hallazgos Forenses -->
+                <!-- Resumen de Análisis / Hallazgos Forenses -->
                 <div class="findings-section">
                     <h3 class="section-subheading">
                         <i class="fa-solid fa-list-check"></i> Desglose de Factores Forenses
                     </h3>
                     <div class="findings-list" id="findings-list">
-                        <!-- Generado dinÃ¡micamente por JavaScript -->
+                        <!-- Generado dinámicamente por JavaScript -->
                     </div>
                 </div>
 
@@ -305,24 +311,21 @@
                         <i class="fa-solid fa-network-wired"></i> Origen Estimado de los Fondos
                     </h3>
                     <div class="sources-bars" id="sources-bars">
-                        <!-- Generado dinÃ¡micamente -->
+                        <!-- Generado dinámicamente -->
                     </div>
                 </div>
 
-                <!-- MÃ³dulo AMLBot de ExposiciÃ³n y Conexiones Forenses -->
+                <!-- Módulo AMLBot de Exposición y Conexiones Forenses -->
                 <div class="amlbot-widget-card" id="amlbot-widget-card">
                     <div class="amlbot-header">
                         <div class="amlbot-brand">
-                            <span class="amlbot-powered">Desarrollado por</span>
+                            <span class="amlbot-powered">Análisis nativo de</span>
                             <div class="amlbot-logo-badge">
-                                <svg class="amlbot-diamond-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12 2L2 12L12 22L22 12L12 2Z" fill="#2563eb"/>
-                                    <path d="M12 6L6 12L12 18L18 12L12 6Z" fill="#60a5fa"/>
-                                </svg>
-                                <span class="amlbot-name">AMLBot</span>
+                                <i class="fa-solid fa-diagram-project" style="color:#60a5fa;font-size:1.05rem;"></i>
+                                <span class="amlbot-name">Contrapartes</span>
                             </div>
                         </div>
-                        <button type="button" class="amlbot-info-btn" title="AnÃ¡lisis forense de grafos y contrapartes vinculadas en la blockchain" onclick="showAmlbotInfo()">
+                        <button type="button" class="amlbot-info-btn" title="Cómo se calcula la exposición de contrapartes" onclick="showAmlbotInfo()">
                             <i class="fa-solid fa-circle-info"></i>
                         </button>
                     </div>
@@ -331,55 +334,55 @@
                         <div class="amlbot-exposure-row">
                             <div class="amlbot-row-left">
                                 <span class="amlbot-dot dot-low"></span>
-                                <span class="amlbot-label">ExposiciÃ³n de bajo riesgo</span>
+                                <span class="amlbot-label">Exposición de bajo riesgo</span>
                             </div>
                             <span class="amlbot-value" id="amlbot-low-count">4 conexiones</span>
                         </div>
                         <div class="amlbot-exposure-row">
                             <div class="amlbot-row-left">
                                 <span class="amlbot-dot dot-med"></span>
-                                <span class="amlbot-label">ExposiciÃ³n de riesgo medio</span>
+                                <span class="amlbot-label">Exposición de riesgo medio</span>
                             </div>
                             <span class="amlbot-value" id="amlbot-med-count">2 conexiones</span>
                         </div>
                         <div class="amlbot-exposure-row">
                             <div class="amlbot-row-left">
                                 <span class="amlbot-dot dot-high"></span>
-                                <span class="amlbot-label">ExposiciÃ³n de alto riesgo</span>
+                                <span class="amlbot-label">Exposición de alto riesgo</span>
                             </div>
-                            <span class="amlbot-value amlbot-blurred-val" id="amlbot-high-count">1 conexiÃ³n</span>
+                            <span class="amlbot-value" id="amlbot-high-count">1 conexión</span>
                         </div>
                     </div>
 
                     <p class="amlbot-status-text" id="amlbot-status-text">
-                        La direcciÃ³n estÃ¡ vinculada a entidades de riesgo
+                        La dirección está vinculada a entidades de riesgo
                     </p>
 
                     <button type="button" class="amlbot-action-btn" id="btn-amlbot-unlock" onclick="openConnectionsModal()">
-                        <span id="amlbot-btn-text">Desbloquear datos ocultos</span>
+                        <span id="amlbot-btn-text">Ver contrapartes identificadas</span>
                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
                     </button>
                 </div>
 
-                <!-- Historial de Transacciones (Ãšltimos 3 Meses) -->
+                <!-- Historial de Transacciones (Últimos 3 Meses) -->
                 <div class="transactions-history-section">
                     <div class="tx-section-header">
                         <div class="tx-header-left">
                             <h3 class="section-subheading" style="margin-bottom: 0;">
                                 <i class="fa-solid fa-clock-rotate-left"></i> Historial de Transacciones
                             </h3>
-                            <span class="tx-timeframe-tag"><i class="fa-regular fa-calendar"></i> Ãšltimos 90 dÃ­as (3 meses)</span>
+                            <span class="tx-timeframe-tag"><i class="fa-regular fa-calendar"></i> Últimos 90 días (3 meses)</span>
                         </div>
                         <span class="tx-count-pill" id="tx-count-badge">0 movimientos</span>
                     </div>
 
                     <div class="transactions-table-container">
                         <div class="tx-list" id="tx-history-list">
-                            <!-- Generado dinÃ¡micamente con transacciones reales o auditadas -->
+                            <!-- Generado dinámicamente con transacciones reales o auditadas -->
                         </div>
                     </div>
 
-                    <!-- NUEVA SECCIÃ“N: Suma Total de Ingresos HistÃ³ricos desde la CreaciÃ³n de la Wallet (All-Time Inflows) -->
+                    <!-- NUEVA SECCIÓN: Suma Total de Ingresos Históricos desde la Creación de la Wallet (All-Time Inflows) -->
                     <div class="all-time-inflow-container" id="all-time-inflow-container">
                         <div class="all-time-inflow-header">
                             <div class="all-time-inflow-title-wrap">
@@ -387,8 +390,8 @@
                                     <i class="fa-solid fa-vault"></i>
                                 </div>
                                 <div>
-                                    <h4 class="all-time-inflow-title">Total Acumulado de Ingresos (Desde la CreaciÃ³n de la Wallet)</h4>
-                                    <p class="all-time-inflow-subtitle">Suma total histÃ³rica de depÃ³sitos y fondos recibidos on-chain desde el primer movimiento de la billetera</p>
+                                    <h4 class="all-time-inflow-title">Total Acumulado de Ingresos (Desde la Creación de la Wallet)</h4>
+                                    <p class="all-time-inflow-subtitle">Suma total histórica de depósitos y fondos recibidos on-chain desde el primer movimiento de la billetera</p>
                                 </div>
                             </div>
                             <div class="inflow-status-pill">
@@ -410,21 +413,21 @@
                                     <i class="fa-brands fa-ethereum" id="all-time-inflow-native-icon"></i> Total Ingresos en Moneda Nativa
                                 </div>
                                 <div class="inflow-metric-value" id="all-time-inflow-native">+ 0,000 ETH</div>
-                                <div class="inflow-metric-hint" id="all-time-inflow-native-hint">DepÃ³sitos nativos registrados en el libro mayor</div>
+                                <div class="inflow-metric-hint" id="all-time-inflow-native-hint">Depósitos nativos registrados en el libro mayor</div>
                             </div>
 
                             <div class="inflow-metric-card count-inflow">
                                 <div class="inflow-metric-label">
                                     <i class="fa-solid fa-receipt"></i> Operaciones de Ingreso Recibidas
                                 </div>
-                                <div class="inflow-metric-value" id="all-time-inflow-count">0 depÃ³sitos</div>
+                                <div class="inflow-metric-value" id="all-time-inflow-count">0 depósitos</div>
                                 <div class="inflow-metric-hint" id="all-time-inflow-first-date">Primer movimiento registrado: --</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- BotÃ³n de Exportar a PDF (Llamativo) -->
+                <!-- Botón de Exportar a PDF (Llamativo) -->
                 <div class="export-pdf-cta">
                     <button class="btn-download-pdf-full" id="btn-pdf-download" onclick="exportReportToPDF()">
                         <i class="fa-solid fa-file-pdf"></i>
@@ -434,13 +437,13 @@
 
                 <!-- Disclaimer Oficial -->
                 <div class="report-disclaimer">
-                    <p><i class="fa-solid fa-circle-info"></i> <strong>Aviso legal AML:</strong> Este escaneo cruza registros pÃºblicos descentralizados, bases de sanciones internacionales (OFAC/OFSI/ONU) y heurÃ­sticas de seguridad on-chain. Ãšselo como apoyo para la diligencia debida.</p>
+                    <p><i class="fa-solid fa-circle-info"></i> <strong>Aviso legal AML:</strong> Este escaneo cruza registros públicos descentralizados, bases de sanciones internacionales (OFAC/OFSI/ONU) y heurísticas de seguridad on-chain. Úselo como apoyo para la diligencia debida.</p>
                 </div>
 
             </div>
         </section>
 
-        <!-- Plantilla Optimizada Exclusiva para GeneraciÃ³n de PDF (1 Sola PÃ¡gina A4 Ejecutiva) -->
+        <!-- Plantilla Optimizada Exclusiva para Generación de PDF (1 Sola Página A4 Ejecutiva) -->
         <div id="pdf-printable-template" class="pdf-document" style="display: none;">
             <!-- Header del Documento PDF -->
             <div class="pdf-doc-header">
@@ -450,7 +453,7 @@
                     </div>
                     <div>
                         <h2>CryptoGuard <span>AML</span></h2>
-                        <span class="pdf-subtag">INFORME FORENSE Y AUDITORÃA DE RIESGO ON-CHAIN</span>
+                        <span class="pdf-subtag">INFORME FORENSE Y AUDITORÍA DE RIESGO ON-CHAIN</span>
                     </div>
                 </div>
                 <div class="pdf-doc-stamp">
@@ -463,7 +466,7 @@
             <div class="pdf-section-box">
                 <div class="pdf-meta-grid">
                     <div class="pdf-meta-item full-width">
-                        <span class="pdf-label">DIRECCIÃ“N AUDITADA:</span>
+                        <span class="pdf-label">DIRECCIÓN AUDITADA:</span>
                         <span class="pdf-value pdf-mono" id="pdf-address">--</span>
                     </div>
                     <div class="pdf-meta-item">
@@ -479,7 +482,7 @@
                         <span class="pdf-value">OFAC, OFSI, UN, Interpol (Actualizado)</span>
                     </div>
                     <div class="pdf-meta-item">
-                        <span class="pdf-label">ESTADO DEL ANÃLISIS:</span>
+                        <span class="pdf-label">ESTADO DEL ANÁLISIS:</span>
                         <span class="pdf-value" id="pdf-status-text">Completado / Alertas detectadas</span>
                     </div>
                 </div>
@@ -492,10 +495,10 @@
                     <div class="pdf-card-title"><i class="fa-solid fa-wallet"></i> Resumen de Balances Detectados</div>
                     
                     <div class="pdf-balance-box">
-                        <div class="pdf-box-header"><i class="fa-regular fa-calendar-check"></i> Snapshot AML (Momento del Incidente/Reporte)</div>
+                        <div class="pdf-box-header"><i class="fa-regular fa-calendar-check"></i> Actividad Verificada (Últimos 90 Días)</div>
                         <div class="pdf-balance-values">
-                            <div class="pdf-val-main" id="pdf-snapshot-usdt">0,00 US$</div>
-                            <div class="pdf-val-sub" id="pdf-snapshot-native">0 TRX</div>
+                            <div class="pdf-val-main" id="pdf-snapshot-usdt">0 movimientos</div>
+                            <div class="pdf-val-sub" id="pdf-snapshot-native">0 contrapartes</div>
                         </div>
                     </div>
 
@@ -508,27 +511,27 @@
                     </div>
 
                     <div class="pdf-balance-box" style="margin-top: 6px; border-left: 3px solid #10b981; background: rgba(16, 185, 129, 0.04);">
-                        <div class="pdf-box-header" style="color: #059669;"><i class="fa-solid fa-vault"></i> Ingresos Totales Vitalicios (Desde CreaciÃ³n)</div>
+                        <div class="pdf-box-header" style="color: #059669;"><i class="fa-solid fa-vault"></i> Ingresos Totales Vitalicios (Desde Creación)</div>
                         <div class="pdf-balance-values">
                             <div class="pdf-val-main" style="color: #059669;" id="pdf-inflow-usdt">+ 0,00 US$</div>
-                            <div class="pdf-val-sub" id="pdf-inflow-native">+ 0,000 ETH (0 depÃ³sitos)</div>
+                            <div class="pdf-val-sub" id="pdf-inflow-native">+ 0,000 ETH (0 depósitos)</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Columna Derecha: GrÃ¡fico y PuntuaciÃ³n de Riesgo -->
+                <!-- Columna Derecha: Gráfico y Puntuación de Riesgo -->
                 <div class="pdf-card pdf-risk-card">
-                    <div class="pdf-card-title"><i class="fa-solid fa-gauge-high"></i> PuntuaciÃ³n de Riesgo AML</div>
+                    <div class="pdf-card-title"><i class="fa-solid fa-gauge-high"></i> Puntuación de Riesgo AML</div>
                     <div class="pdf-risk-display">
                         <div class="pdf-score-number" id="pdf-risk-score">80%</div>
                         <div class="pdf-score-badge" id="pdf-risk-badge">ALTO RIESGO</div>
                     </div>
                     <div class="pdf-chart-wrapper">
-                        <img id="pdf-chart-image" class="pdf-chart-img" alt="GrÃ¡fico de Riesgo">
+                        <img id="pdf-chart-image" class="pdf-chart-img" alt="Gráfico de Riesgo">
                     </div>
                     <div class="pdf-chart-legend">
-                        <span><b style="color: #ef4444;">â– </b> Riesgo: <span id="pdf-legend-risk">80%</span></span>
-                        <span><b style="color: #64748b;">â– </b> Seguro: <span id="pdf-legend-safe">20%</span></span>
+                        <span><b style="color: #ef4444;">■</b> Riesgo: <span id="pdf-legend-risk">80%</span></span>
+                        <span><b style="color: #64748b;">■</b> Seguro: <span id="pdf-legend-safe">20%</span></span>
                     </div>
                 </div>
             </div>
@@ -539,7 +542,7 @@
                 <div class="pdf-card">
                     <div class="pdf-card-title"><i class="fa-solid fa-list-check"></i> Factores de Riesgo Detectados</div>
                     <div class="pdf-findings-list" id="pdf-findings-list">
-                        <!-- Llenado dinÃ¡micamente -->
+                        <!-- Llenado dinámicamente -->
                     </div>
                 </div>
 
@@ -547,18 +550,18 @@
                 <div class="pdf-card">
                     <div class="pdf-card-title"><i class="fa-solid fa-network-wired"></i> Origen Estimado de Fondos</div>
                     <div class="pdf-sources-list" id="pdf-sources-list">
-                        <!-- Llenado dinÃ¡micamente -->
+                        <!-- Llenado dinámicamente -->
                     </div>
                 </div>
             </div>
 
-            <!-- Pie de PÃ¡gina Legal del PDF -->
+            <!-- Pie de Página Legal del PDF -->
             <div class="pdf-footer">
                 <div class="pdf-footer-note">
-                    <strong>Certificado de AnÃ¡lisis On-Chain:</strong> Este reporte fue generado de forma automÃ¡tica mediante la indexaciÃ³n de la blockchain pÃºblica correspondiente y cruce de datos heurÃ­sticos. La validez legal depende de la jurisdicciÃ³n aplicable.
+                    <strong>Certificado de Análisis On-Chain:</strong> Este reporte fue generado de forma automática mediante la indexación de la blockchain pública correspondiente y cruce de datos heurísticos. La validez legal depende de la jurisdicción aplicable.
                 </div>
                 <div class="pdf-footer-meta">
-                    PÃ¡gina 1 de 1 &bull; Generado con CryptoGuard AML Multi-Chain Engine
+                    Página 1 de 1 &bull; Generado con CryptoGuard AML Multi-Chain Engine
                 </div>
             </div>
         </div>
@@ -580,7 +583,7 @@
                     </div>
                     <div>
                         <h3 class="modal-title">Origen y Billeteras Conectadas</h3>
-                        <p class="modal-subtitle">InspecciÃ³n forense de contrapartes y entidades de riesgo vinculadas</p>
+                        <p class="modal-subtitle">Inspección forense de contrapartes y entidades de riesgo vinculadas</p>
                     </div>
                 </div>
                 <button type="button" class="btn-close-modal" onclick="closeConnectionsModal()">
@@ -607,60 +610,29 @@
                 </div>
             </div>
 
-            <!-- Filtros de bÃºsqueda y nivel de riesgo -->
+            <!-- Filtros de búsqueda y nivel de riesgo -->
             <div class="modal-filters-bar">
                 <button type="button" class="filter-chip active" data-filter="all" onclick="filterConnections('all')">Todas</button>
-                <button type="button" class="filter-chip chip-red" data-filter="high" onclick="filterConnections('high')">ðŸ”´ Alto Riesgo</button>
-                <button type="button" class="filter-chip chip-amber" data-filter="medium" onclick="filterConnections('medium')">ðŸŸ¡ Riesgo Medio</button>
-                <button type="button" class="filter-chip chip-green" data-filter="low" onclick="filterConnections('low')">ðŸŸ¢ Bajo Riesgo</button>
+                <button type="button" class="filter-chip chip-red" data-filter="high" onclick="filterConnections('high')">🔴 Alto Riesgo</button>
+                <button type="button" class="filter-chip chip-amber" data-filter="medium" onclick="filterConnections('medium')">🟡 Riesgo Medio</button>
+                <button type="button" class="filter-chip chip-green" data-filter="low" onclick="filterConnections('low')">🟢 Bajo Riesgo</button>
             </div>
 
             <div class="connections-cards-list" id="connections-cards-list">
-                <!-- Generado dinÃ¡micamente -->
-            </div>
-
-            <!-- Panel desplegable de ConexiÃ³n de API Externa AML -->
-            <div id="api-settings-drawer" class="api-settings-drawer" style="display: none;">
-                <div class="api-drawer-header">
-                    <div class="api-drawer-title">
-                        <i class="fa-solid fa-server"></i>
-                        <span>ConexiÃ³n con Proveedores AML Externos</span>
-                    </div>
-                    <span id="api-status-badge" class="api-status-badge status-native">Modo: Motor On-Chain Nativo</span>
-                </div>
-                <p class="api-drawer-desc">
-                    Tu plataforma ya extrae las billeteras y transacciones <strong>reales en vivo</strong> directamente de la blockchain. Si dispones de una cuenta comercial en <strong>AMLBot</strong> o <strong>MistTrack</strong>, puedes ingresar tu API Token para sincronizar sus bases de datos propietarias de clustering criminal:
-                </p>
-                <div class="api-drawer-form">
-                    <div class="api-provider-select-group">
-                        <label for="aml-provider-select">Proveedor AML:</label>
-                        <select id="aml-provider-select" class="api-select-input" onchange="handleProviderChange()">
-                            <option value="native">Motor On-Chain Nativo (TronGrid / Etherscan / MatchSystems) - Recomendado</option>
-                            <option value="amlbot">AMLBot API Oficial (api.amlbot.com/v2)</option>
-                            <option value="misttrack">MistTrack AML (SlowMist API)</option>
-                        </select>
-                    </div>
-                    <div class="api-key-input-group" id="api-key-input-container" style="display: none;">
-                        <label for="aml-api-key-input">API Token / Clave secreta:</label>
-                        <div class="api-input-with-button">
-                            <input type="password" id="aml-api-key-input" placeholder="Pega aquÃ­ tu API Key de AMLBot o MistTrack..." class="input-api-key" autocomplete="off" />
-                            <button type="button" class="btn-save-api-key" onclick="saveAmlApiConfig()">Guardar y Activar</button>
-                        </div>
-                        <span class="api-key-hint">Tu clave se almacena de forma segura y privada en tu navegador (LocalStorage).</span>
-                    </div>
-                </div>
+                <!-- Generado dinámicamente -->
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn-api-settings-toggle" onclick="toggleApiSettings()">
-                    <i class="fa-solid fa-gear"></i> Conectar API AML Externa
-                </button>
+                <span class="modal-footer-note" style="margin-right:auto;display:flex;align-items:center;gap:.45rem;font-size:.72rem;color:#64748b;max-width:60%;line-height:1.35;">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Sin proveedores AML externos conectados. Las contrapartes se calculan localmente.
+                </span>
                 <button type="button" class="btn-secondary-modal" onclick="closeConnectionsModal()">Cerrar</button>
             </div>
         </div>
     </div>
 
-    <!-- Modal EscÃ¡ner QR de Billetera (Captura / Foto / WhatsApp) -->
+    <!-- Modal Escáner QR de Billetera (Captura / Foto / WhatsApp) -->
     <div id="qr-scanner-modal" class="connections-modal qr-scanner-modal" style="display: none;">
         <div class="modal-backdrop" onclick="closeQrModal()"></div>
         <div class="modal-dialog-content qr-modal-dialog">
@@ -671,7 +643,7 @@
                     </div>
                     <div>
                         <h3 class="modal-title">Escanear QR de Billetera</h3>
-                        <p class="modal-subtitle">Lee capturas de WhatsApp, fotos de galerÃ­a o archivos de imagen</p>
+                        <p class="modal-subtitle">Lee capturas de WhatsApp, fotos de galería o archivos de imagen</p>
                     </div>
                 </div>
                 <button type="button" class="btn-close-modal" onclick="closeQrModal()">
@@ -680,17 +652,17 @@
             </div>
 
             <div class="qr-modal-body">
-                <!-- Selector de PestaÃ±a: Archivo vs CÃ¡mara -->
+                <!-- Selector de Pestaña: Archivo vs Cámara -->
                 <div class="qr-tabs-nav">
                     <button type="button" id="tab-btn-file" class="qr-tab-btn active" onclick="switchQrTab('file')">
                         <i class="fa-regular fa-image"></i> Foto / Captura de WhatsApp
                     </button>
                     <button type="button" id="tab-btn-camera" class="qr-tab-btn" onclick="switchQrTab('camera')">
-                        <i class="fa-solid fa-camera"></i> CÃ¡mara en Vivo
+                        <i class="fa-solid fa-camera"></i> Cámara en Vivo
                     </button>
                 </div>
 
-                <!-- PestaÃ±a 1: Carga de Archivo / WhatsApp -->
+                <!-- Pestaña 1: Carga de Archivo / WhatsApp -->
                 <div id="qr-tab-file-content" class="qr-tab-content active">
                     <div id="qr-dropzone" class="qr-dropzone" onclick="triggerFileInput()" ondragover="handleQrDragOver(event)" ondragleave="handleQrDragLeave(event)" ondrop="handleQrDrop(event)">
                         <input type="file" id="qr-file-input" accept="image/*" style="display: none;" onchange="handleQrFileSelect(event)">
@@ -699,14 +671,14 @@
                             <div class="qr-upload-graphic">
                                 <span class="icon-bubble bubble-wa" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></span>
                                 <span class="icon-connector"><i class="fa-solid fa-arrow-right-arrow-left"></i></span>
-                                <span class="icon-bubble bubble-qr" title="CÃ³digo QR"><i class="fa-solid fa-qrcode"></i></span>
+                                <span class="icon-bubble bubble-qr" title="Código QR"><i class="fa-solid fa-qrcode"></i></span>
                             </div>
                             <h4>Selecciona o arrastra la captura con el QR</h4>
                             <p class="qr-dropzone-desc">Sube la foto o captura que te enviaron por WhatsApp (PNG, JPG, WEBP, HEIC)</p>
                             
                             <div class="qr-dropzone-tip">
                                 <i class="fa-regular fa-paste"></i>
-                                <span>Â¿Copiaste la imagen de WhatsApp Web? Solo presiona <strong>Ctrl + V</strong> para pegarla aquÃ­</span>
+                                <span>¿Copiaste la imagen de WhatsApp Web? Solo presiona <strong>Ctrl + V</strong> para pegarla aquí</span>
                             </div>
 
                             <button type="button" class="btn-choose-file">
@@ -716,7 +688,7 @@
                     </div>
                 </div>
 
-                <!-- PestaÃ±a 2: CÃ¡mara en Vivo -->
+                <!-- Pestaña 2: Cámara en Vivo -->
                 <div id="qr-tab-camera-content" class="qr-tab-content" style="display: none;">
                     <div class="qr-camera-viewport">
                         <video id="qr-video" playsinline muted></video>
@@ -729,12 +701,12 @@
                         </div>
                         <div id="qr-camera-loading" class="qr-camera-loading">
                             <i class="fa-solid fa-circle-notch fa-spin"></i>
-                            <span>Iniciando sensor de cÃ¡mara...</span>
+                            <span>Iniciando sensor de cámara...</span>
                         </div>
                     </div>
                     <div class="qr-camera-controls">
                         <button type="button" class="btn-camera-flip" onclick="toggleCameraFacing()">
-                            <i class="fa-solid fa-arrows-rotate"></i> Cambiar CÃ¡mara Frontal / Trasera
+                            <i class="fa-solid fa-arrows-rotate"></i> Cambiar Cámara Frontal / Trasera
                         </button>
                     </div>
                 </div>
@@ -745,8 +717,8 @@
                         <div class="qr-radar-ring"></div>
                         <i class="fa-solid fa-magnifying-glass-chart"></i>
                     </div>
-                    <h4>Decodificando cÃ³digo QR...</h4>
-                    <p>Inspeccionando patrones y extrayendo direcciÃ³n de la billetera...</p>
+                    <h4>Decodificando código QR...</h4>
+                    <p>Inspeccionando patrones y extrayendo dirección de la billetera...</p>
                 </div>
 
                 <!-- Estado: Resultado Encontrado -->
@@ -754,7 +726,7 @@
                     <div class="qr-result-header">
                         <div class="qr-result-badge-top">
                             <i class="fa-solid fa-circle-check"></i>
-                            <span>Â¡CÃ³digo QR Detectado con Ã‰xito!</span>
+                            <span>¡Código QR Detectado con Éxito!</span>
                         </div>
                         <div class="qr-auto-copied-badge">
                             <i class="fa-solid fa-clipboard-check"></i> Copiada al portapapeles
@@ -768,10 +740,10 @@
                         <div class="qr-result-details">
                             <div class="qr-detail-group">
                                 <span class="qr-detail-label">Red Blockchain Detectada:</span>
-                                <span class="qr-network-pill" id="qr-detected-network-pill">ðŸ”´ TRON Network (TRC-20)</span>
+                                <span class="qr-network-pill" id="qr-detected-network-pill">🔴 TRON Network (TRC-20)</span>
                             </div>
                             <div class="qr-detail-group">
-                                <span class="qr-detail-label">DirecciÃ³n ExtraÃ­da de la Billetera:</span>
+                                <span class="qr-detail-label">Dirección Extraída de la Billetera:</span>
                                 <div class="qr-address-box">
                                     <span class="qr-address-value" id="qr-detected-address">TVoE57o5xzmR9MMdfNfJTPtSfyt9XjshWJ</span>
                                     <button type="button" class="btn-copy-detected" onclick="copyDetectedAddress()" title="Copiar nuevamente">
@@ -795,19 +767,19 @@
                     </div>
                 </div>
 
-                <!-- Estado: Error (No se encontrÃ³ QR) -->
+                <!-- Estado: Error (No se encontró QR) -->
                 <div id="qr-error-state" class="qr-error-state" style="display: none;">
                     <div class="qr-error-icon">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                     </div>
-                    <h4>No se detectÃ³ un cÃ³digo QR legible</h4>
-                    <p id="qr-error-message">No encontramos un cÃ³digo QR en la imagen. AsegÃºrate de que la captura no estÃ© muy borrosa, recortada o con reflejos fuertes.</p>
+                    <h4>No se detectó un código QR legible</h4>
+                    <p id="qr-error-message">No encontramos un código QR en la imagen. Asegúrate de que la captura no esté muy borrosa, recortada o con reflejos fuertes.</p>
                     <div class="qr-error-actions">
                         <button type="button" class="btn-qr-retry-upload" onclick="triggerFileInput()">
                             <i class="fa-regular fa-image"></i> Probar con Otra Foto
                         </button>
                         <button type="button" class="btn-qr-retry-cam" onclick="switchQrTab('camera')">
-                            <i class="fa-solid fa-camera"></i> Usar CÃ¡mara
+                            <i class="fa-solid fa-camera"></i> Usar Cámara
                         </button>
                     </div>
                 </div>
@@ -822,9 +794,9 @@
         </div>
     </div>
 
-    <!-- NotificaciÃ³n Toast -->
+    <!-- Notificación Toast -->
     <div id="toast" class="toast">Mensaje copiado</div>
 
-    <script src="app.js?v=3.1" defer></script>
+    <script src="app.js?v=3.2" defer></script>
 </body>
 </html>

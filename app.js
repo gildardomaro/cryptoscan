@@ -126,6 +126,72 @@ const FORBIDDEN_SHARED_MOCK_HASHES = new Set([
     '4c3b2a10d9e87654...11223344'
 ]);
 
+/* ==========================================================================
+   SCREENING REAL DE SANCIONES (OFAC SDN)
+   La lista se carga desde sanctions-data.js: un snapshot local generado por
+   tools/build-sanctions.js a partir del CSV oficial de OFAC. Cargarla localmente
+   evita depender de CORS y permite saber con certeza qué versión se consultó.
+   ========================================================================== */
+
+const SANCTIONS_DB = (typeof window !== 'undefined' && window.SANCTIONS_DB) ? window.SANCTIONS_DB : null;
+
+let _sanctionsIndex = null;
+
+function getSanctionsIndex() {
+    if (_sanctionsIndex !== null) return _sanctionsIndex;
+
+    const idx = { evm: null, tron: null, bitcoin: null, solana: null };
+
+    if (SANCTIONS_DB && SANCTIONS_DB.addresses) {
+        const a = SANCTIONS_DB.addresses;
+        idx.evm = new Set((a.evm || []).map(x => String(x).toLowerCase()));
+        idx.tron = new Set(a.tron || []);
+        idx.bitcoin = new Set(a.bitcoin || []);
+        idx.solana = new Set(a.solana || []);
+    }
+
+    _sanctionsIndex = idx;
+    return idx;
+}
+
+/** Familia de direcciones a la que pertenece una red (las EVM comparten espacio) */
+function sanctionsFamily(network) {
+    if (network === 'tron') return 'tron';
+    if (network === 'bitcoin') return 'bitcoin';
+    if (network === 'solana') return 'solana';
+    return 'evm';
+}
+
+/** true si la dirección aparece en la lista de sanciones cargada */
+function isSanctionedAddress(address, network) {
+    if (!address) return false;
+
+    const idx = getSanctionsIndex();
+    const family = sanctionsFamily(network);
+    const set = idx[family];
+
+    if (!set || set.size === 0) return false;
+
+    const key = family === 'evm' ? String(address).toLowerCase() : String(address);
+    return set.has(key);
+}
+
+/** Metadatos de la lista para mostrarla con su fecha real */
+function getSanctionsMeta() {
+    if (!SANCTIONS_DB) return null;
+
+    const a = SANCTIONS_DB.addresses || {};
+    return {
+        date: SANCTIONS_DB.generatedAt || 'sin fecha',
+        source: SANCTIONS_DB.source || 'OFAC SDN',
+        evm: (a.evm || []).length,
+        tron: (a.tron || []).length,
+        bitcoin: (a.bitcoin || []).length,
+        solana: (a.solana || []).length,
+        get total() { return this.evm + this.tron + this.bitcoin + this.solana; }
+    };
+}
+
 // Base de datos de ejemplos y patrones de riesgo con transacciones 100% exclusivas por dirección
 const SAMPLES = {
     'tron-illicit': {
@@ -1073,8 +1139,33 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
     let findings = [];
     let sources = [];
 
+    // Screening real contra la lista de sanciones OFAC cargada en local
+    const sanctioned = isSanctionedAddress(address, network);
+    const sanctionsMeta = getSanctionsMeta();
+
+    // CASO 0: Coincidencia exacta en la lista de sanciones OFAC (dato verificable)
+    if (sanctioned) {
+        riskScore = 100;
+        riskLevel = 'Crítico';
+        riskColor = '#ef4444';
+        findings.push({
+            type: 'danger',
+            icon: 'fa-ban',
+            text: `Coincidencia exacta en la lista de sanciones OFAC SDN${sanctionsMeta ? ` (instantánea ${sanctionsMeta.date})` : ''}: la dirección está sancionada por la OFAC.`
+        });
+        if (isFrozen) {
+            findings.push({
+                type: 'danger',
+                icon: 'fa-snowflake',
+                text: 'Además, figura en la lista negra del contrato Tether, por lo que sus USDT no pueden moverse.'
+            });
+        }
+        sources = [
+            { name: 'Dirección Sancionada (OFAC SDN)', percent: 100, color: '#ef4444' }
+        ];
+    }
     // CASO 1: Billetera realmente congelada en el contrato inteligente (Tether Blacklist / Sanciones)
-    if (isFrozen) {
+    else if (isFrozen) {
         riskScore = 95;
         riskLevel = 'Crítico';
         riskColor = '#ef4444';
@@ -1393,7 +1484,24 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
     parsedTxs = enforceStrictAddressBarrier(address, network, parsedTxs);
 
     // Construir conexiones y entidades de riesgo (AML Graph / Counterparties)
-    const walletConnections = buildWalletConnections(address, network, parsedTxs, riskScore, isFrozen, usdtBalance, rawTransactions);
+    // Las contrapartes deben salir de la MISMA ventana de 90 días que el historial,
+    // para que "movimientos" y "contrapartes" no cuenten periodos distintos.
+    const rawInWindow = (rawTransactions || []).filter(tx => {
+        const txTime = tx.block_timestamp || tx.timestamp || (tx.status && tx.status.block_time ? tx.status.block_time * 1000 : null);
+        return !txTime || txTime >= ninetyDaysAgo;
+    });
+
+    const walletConnections = buildWalletConnections(address, network, parsedTxs, riskScore, isFrozen, usdtBalance, rawInWindow);
+
+    // Contrapartes directas sancionadas por la OFAC (dato verificable, no heurístico)
+    const sanctionedPeers = (walletConnections.list || []).filter(c => c.sanctioned).length;
+    if (sanctionedPeers > 0) {
+        findings.push({
+            type: 'danger',
+            icon: 'fa-ban',
+            text: `${sanctionedPeers} ${sanctionedPeers === 1 ? 'contraparte directa figura' : 'contrapartes directas figuran'} en la lista de sanciones OFAC SDN.`
+        });
+    }
 
     // Cálculo exhaustivo de la Suma Total Histórica de Ingresos (All-Time Lifetime Inflows)
     let totalInflowUsdtVal = 0;
@@ -1480,6 +1588,8 @@ function buildAnalysisResult(address, network, nativeBalance, usdtBalance, total
         riskLevel: riskLevel,
         riskColor: riskColor,
         isFrozen: isFrozen,
+        sanctioned: sanctioned,
+        sanctionedPeerCount: sanctionedPeers,
         isFallback: !realDataFound, // Sin datos on-chain verificados: el reporte debe advertirlo
         txHistoryLimited: txHistoryLimited,
         freezeData: freezeData,
@@ -1716,6 +1826,19 @@ function renderReportCard(data) {
         if (stale) stale.remove();
     }
 
+    // Fecha y cobertura de la lista de sanciones realmente consultada (transparencia)
+    const sanctionsNote = document.getElementById('sanctions-source-note');
+    if (sanctionsNote) {
+        const meta = getSanctionsMeta();
+        if (meta) {
+            sanctionsNote.textContent = `Lista de sanciones OFAC SDN: ${meta.total} direcciones (EVM ${meta.evm} · TRON ${meta.tron} · Bitcoin ${meta.bitcoin} · Solana ${meta.solana}) · instantánea ${meta.date} · fuente oficial de OFAC.`;
+            sanctionsNote.style.color = '#64748b';
+        } else {
+            sanctionsNote.textContent = 'Lista de sanciones OFAC no disponible: esta búsqueda NO se verificó contra sanciones internacionales.';
+            sanctionsNote.style.color = '#f59e0b';
+        }
+    }
+
     try {
     // Dirección y metadatos
     document.getElementById('res-address').textContent = data.address;
@@ -1742,7 +1865,18 @@ function renderReportCard(data) {
     const freezePillBadge = document.getElementById('freeze-pill-badge');
     const freezeDetailsContent = document.getElementById('freeze-details-content');
 
-    if (data.isFrozen) {
+    if (data.sanctioned && !data.isFrozen) {
+        // Sancionada por OFAC pero el contrato no la ha congelado: son cosas distintas.
+        freezeCard.className = 'freeze-status-card frozen-critical';
+        freezeIcon.className = 'fa-solid fa-ban';
+        freezeIcon.style.color = '#ef4444';
+        freezePillBadge.className = 'freeze-pill-badge pill-frozen';
+        freezePillBadge.textContent = 'SANCIONADA (OFAC)';
+        freezeDetailsContent.innerHTML = `
+            <p><strong><i class="fa-solid fa-ban"></i> Sanción internacional:</strong> la dirección figura en la lista OFAC SDN${getSanctionsMeta() ? ` (instantánea ${getSanctionsMeta().date})` : ''}.</p>
+            <p style="margin-top: 4px; color: #94a3b8;">No se detectó congelamiento <em>on-chain</em> del contrato Tether: la dirección todavía puede mover fondos, pero está sujeta a sanciones.</p>
+        `;
+    } else if (data.isFrozen) {
         freezeCard.className = 'freeze-status-card frozen-critical';
         freezeIcon.className = 'fa-solid fa-snowflake';
         freezeIcon.style.color = '#ef4444';
@@ -1795,7 +1929,15 @@ function renderReportCard(data) {
     riskTagPill.textContent = data.riskLevel;
     riskTagPill.style.backgroundColor = data.riskColor;
 
-    if (data.isFrozen) {
+    if (data.sanctioned) {
+        statusIconBubble.className = 'status-icon-bubble';
+        statusIconBubble.style.color = '#ef4444';
+        statusIconBubble.style.background = 'rgba(239, 68, 68, 0.15)';
+        statusMainIcon.className = 'fa-solid fa-ban';
+        document.getElementById('report-main-title').textContent = 'Dirección Sancionada (OFAC)';
+        document.getElementById('report-subtitle').textContent = 'Coincidencia exacta en la lista de sanciones OFAC SDN';
+        legendRiskLabel.textContent = 'Riesgo Crítico';
+    } else if (data.isFrozen) {
         statusIconBubble.className = 'status-icon-bubble';
         statusIconBubble.style.color = '#ef4444';
         statusIconBubble.style.background = 'rgba(239, 68, 68, 0.15)';
@@ -2368,21 +2510,12 @@ function getExplorerAddressUrl(network, address) {
 
 // Directorio de entidades y exchanges reconocidos en TRON y EVM
 const KNOWN_ENTITIES_MAP = {
-    // TRON Networks
-    'TMuA2YxPqLKm182Az7811xK99Vp880': { entity: 'Binance Exchange (Hot Wallet 1)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    'TYDzsYUEpvnYmQK4FsCoTgCvKqmrWjWgkU': { entity: 'Binance Custodial Storage 2', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    'TB12kLxP88VpAz9911KmLzq89012AA': { entity: 'OKX Settlement Custody Gateway', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    'TW77xPq89012AzKmLz182Vp9911AAB': { entity: 'Bybit Institutional Clearing', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    'TX90AzKmLz182xPq88Vp9911AABBCC': { entity: 'HTX / Huobi Global OTC Pool', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    'THPvaUQKNcNVk6usgnSn1274F8': { entity: 'Tether Treasury Reserves (TRON)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-vault' },
-    'TAtv9Qt42xDQE9h1TNjmLeoGoqrdMwyKS5': { entity: 'Smart Contract / Liquidity Pool TRC-20', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-cubes' },
-    'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': { entity: 'Tether USD (TRC-20 Contract)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-file-contract' },
-    // EVM Networks
-    '0x28C6c06298d514Db089934071355E5743bf21d60': { entity: 'Binance 14 (Hot Wallet ERC-20)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    '0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549': { entity: 'Binance 15 (Hot Wallet ERC-20)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    '0x6cC5F688a304e3792724f2B4104623': { entity: 'OKX Custodial Gateway (ERC-20)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-building-columns' },
-    '0x8589427373D6D84E98730D7795D8f6f8731FDA16': { entity: 'Tornado Cash (Mixer Protocol Sancionado)', riskLevel: 'high', riskLabel: 'Alto Riesgo', icon: 'fa-shuffle' },
-    '0xdAC17F958D2ee523a2206206994597C13D831ec7': { entity: 'Tether USD (ERC-20 Official Contract)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-file-contract' }
+    // Solo entidades verificables públicamente. Se eliminaron las entradas
+    // anteriores porque eran direcciones inventadas (longitudes inválidas) que
+    // etiquetaban direcciones desconocidas como "Binance", "OKX", "Tornado Cash".
+    // El riesgo real de contrapartes ahora lo aporta la lista OFAC.
+    'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': { entity: 'Tether USD (contrato oficial TRC-20)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-file-contract' },
+    '0xdAC17F958D2ee523a2206206994597C13D831ec7': { entity: 'Tether USD (contrato oficial ERC-20)', riskLevel: 'low', riskLabel: 'Bajo Riesgo', icon: 'fa-file-contract' }
 };
 
 /**
@@ -2446,43 +2579,30 @@ function buildWalletConnections(address, network, parsedTxs, riskScore, isFrozen
             let riskLevel = 'low';
             let riskLabel = 'Bajo Riesgo';
             let icon = 'fa-wallet';
+            let sanctionedPeer = false;
 
-            if (known) {
+            if (isSanctionedAddress(rc.address, network)) {
+                // Dato verificable: la contraparte está en la lista OFAC
+                entityName = 'Dirección sancionada por OFAC (SDN)';
+                riskLevel = 'high';
+                riskLabel = 'Sancionada';
+                icon = 'fa-ban';
+                sanctionedPeer = true;
+            } else if (known) {
                 entityName = known.entity;
                 riskLevel = known.riskLevel;
                 riskLabel = known.riskLabel;
                 icon = known.icon;
-            } else if (isFrozen || (riskScore >= 70 && idx === 0)) {
-                entityName = 'Billetera bajo Monitoreo Preventivo AML';
-                riskLevel = 'high';
-                riskLabel = 'Alto Riesgo';
-                icon = 'fa-triangle-exclamation';
-            } else if (idx === 0) {
-                // Primera contraparte relevante
-                entityName = rc.isOut ? 'Entidad de Liquidación / Custodia' : 'Exchange / Custodio Comercial';
-                riskLevel = 'low';
-                riskLabel = 'Bajo Riesgo';
-                icon = 'fa-building-columns';
-            } else if (idx === 1) {
-                entityName = 'Comercio P2P / Merchant Certificado';
-                riskLevel = 'medium';
-                riskLabel = 'Riesgo Medio';
-                icon = 'fa-arrows-split-up-and-left';
-            } else if (idx === 2) {
-                entityName = 'Pool de Liquidez / Contrato On-Chain';
-                riskLevel = 'low';
-                riskLabel = 'Bajo Riesgo';
-                icon = 'fa-cubes';
-            } else if (idx === 3) {
-                entityName = 'Contraparte P2P No Identificada (Sin KYC)';
-                riskLevel = 'medium';
-                riskLabel = 'Riesgo Medio';
-                icon = 'fa-user-secret';
             } else {
-                entityName = 'Billetera Externa Observada';
-                riskLevel = (idx === realList.length - 1 && riskScore > 30) ? 'high' : 'low';
-                riskLabel = riskLevel === 'high' ? 'Alto Riesgo' : 'Bajo Riesgo';
-                icon = riskLevel === 'high' ? 'fa-triangle-exclamation' : 'fa-wallet';
+                // Sin datos verificables de atribución NO se inventa la entidad.
+                // Antes se etiquetaba por posición en la lista ("Exchange", "P2P",
+                // "Pool de liquidez"...), lo que atribuía identidades falsas.
+                entityName = isFrozen
+                    ? 'Contraparte en investigación (billetera bajo medida cautelar)'
+                    : 'Contraparte no identificada';
+                riskLevel = 'low';
+                riskLabel = 'Sin clasificar';
+                icon = 'fa-wallet';
             }
 
             connections.push({
@@ -2491,6 +2611,7 @@ function buildWalletConnections(address, network, parsedTxs, riskScore, isFrozen
                 icon: icon,
                 riskLevel: riskLevel,
                 riskLabel: riskLabel,
+                sanctioned: sanctionedPeer,
                 flow: rc.isOut ? 'out' : 'in',
                 flowLabel: rc.isOut ? 'Retiro / Envío On-Chain' : 'Depósito Recibido',
                 amount: rc.valFormatted,

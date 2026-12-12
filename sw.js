@@ -1,14 +1,17 @@
 // CryptoGuard AML Scanner Service Worker (Optimización para redes móviles y sin Wi-Fi)
-// v3.1 — Estrategia revisada: el HTML se sirve SIEMPRE desde la red (o caché solo si
-// no hay conexión). Antes, 'stale-while-revalidate' podía servir un index.html antiguo
-// junto a un app.js nuevo, provocando referencias a elementos inexistentes y un reporte
-// que nunca se dibujaba (la app "se quedaba procesando" sin dar resultado).
-const CACHE_NAME = 'cryptoscan-cache-v3.2';
+// v3.3 — El HTML se sirve SIEMPRE desde la red (o caché solo si no hay conexión).
+// Antes, 'stale-while-revalidate' podía servir un index.html antiguo junto a un
+// app.js nuevo, provocando referencias a elementos inexistentes y un reporte que
+// nunca se dibujaba (la app "se quedaba procesando" sin dar resultado).
+// La base de sanciones OFAC (sanctions-data.js) se precarga para que el screening
+// funcione también sin conexión.
+const CACHE_NAME = 'cryptoscan-cache-v3.3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './styles.css?v=3.2',
-  './app.js?v=3.2'
+  './styles.css?v=3.3',
+  './app.js?v=3.3',
+  './sanctions-data.js?v=3.3'
 ];
 
 self.addEventListener('install', (event) => {

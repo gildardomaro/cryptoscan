@@ -22,7 +22,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 
     <!-- Estilos Principales -->
-    <link rel="stylesheet" href="styles.css?v=3.2">
+    <link rel="stylesheet" href="styles.css?v=3.3">
 
     <!-- Librerías de soporte cargadas con defer (NUNCA bloquean la renderización inicial del explorador) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
@@ -42,7 +42,7 @@
                 </div>
                 <div class="brand-text">
                     <h1>CryptoGuard <span>AML</span></h1>
-                    <span class="badge-tag">Multi-Chain Forensic v3.2</span>
+                    <span class="badge-tag">Multi-Chain Forensic v3.3</span>
                 </div>
             </div>
 
@@ -280,7 +280,10 @@
                 <!-- Metodología del puntaje (transparencia) -->
                 <div class="risk-methodology-note">
                     <i class="fa-solid fa-circle-info"></i>
-                    <span><strong>Metodología:</strong> el puntaje combina la verificación directa de lista negra del contrato Tether (USDT TRC-20/ERC-20) con una heurística de volumen y actividad on-chain. <strong>No es un análisis de trazabilidad AML</strong> con listas OFAC/SDN ni clustering de mezcladores.</span>
+                    <span>
+                        <strong>Metodología:</strong> verificación contra la lista de sanciones <strong>OFAC SDN</strong>, consulta directa de la lista negra del contrato Tether (USDT TRC-20/ERC-20) y una heurística de volumen/actividad on-chain. <strong>No es trazabilidad AML completa</strong>: no sigue saltos de fondos ni hace clustering de mezcladores.
+                        <br><span id="sanctions-source-note" style="color:#64748b;">Lista de sanciones OFAC: cargando…</span>
+                    </span>
                 </div>
 
                 <!-- Visualización de Riesgo (Gráfico de Dona) -->
@@ -797,6 +800,7 @@
     <!-- Notificación Toast -->
     <div id="toast" class="toast">Mensaje copiado</div>
 
-    <script src="app.js?v=3.2" defer></script>
+    <script src="sanctions-data.js?v=3.3" defer></script>
+    <script src="app.js?v=3.3" defer></script>
 </body>
 </html>
